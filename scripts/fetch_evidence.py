@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402
 
-EVIDENCE_VERSION = "v1.5"
+EVIDENCE_VERSION = "v1.5.1"
 TIME_BUDGET = float(os.environ.get("EVIDENCE_TIME_BUDGET", 25 * 60))
 STARTED = time.monotonic()
 
@@ -592,6 +592,7 @@ DD_YEARS = (1, 3, 5)
 DD_LEVELS = (("接近", 0.8), ("超过", 1.0))
 DD_MIN_PRIOR = 0.05                           # a look-back window whose largest drawdown is under 5 % gives no comparison
 PAIR_DAYS = 20                                # 极度恐惧 within ±20 trading days of a drawdown condition; overlays act for 20 days
+FEAR_FROM = "2010-01-01"                      # v1.5.1: the pre-registered period starts in 2010 (the data from 2008)
 C_FEAR, C_FEAR_FULL = "组合:极度恐惧", "组合:极度恐惧（七项齐全）"
 C_DD = {(y, lv): f"组合:回撤{lv}{y}年最大" for y in DD_YEARS for lv, _ in DD_LEVELS}
 C_DD_FEAR = {y: f"组合:回撤接近{y}年最大+极度恐惧" for y in DD_YEARS}
@@ -612,12 +613,13 @@ _FEAR = {}                                    # the run's fear & greed events: {
 def fear_events(rows, full):
     """rows [date, score, n] (data/history/fear_greed_daily.json). full=False: every day with ≥ 2 components (components
     added over time); full=True: only days with all of them. An event = the first day below FEAR_LEVEL after a day at or
-    above it, at least FEAR_REARM trading days after the previous event."""
+    above it, at least FEAR_REARM trading days after the previous event. v1.5.1: from FEAR_FROM on (§0.7 "2010+"); the first
+    day of the series is not an entry (the day before is unknown)."""
     k = max((r[2] for r in rows), default=0)
-    ser = [r for r in rows if (r[2] == k if full else r[2] >= 2)]
+    ser = [r for r in rows if r[0] >= FEAR_FROM and (r[2] == k if full else r[2] >= 2)]
     out, last = [], -10 ** 9
     for j, (d, sc, _) in enumerate(ser):
-        if sc < FEAR_LEVEL and (j == 0 or ser[j - 1][1] >= FEAR_LEVEL) and j - last >= FEAR_REARM:
+        if j > 0 and sc < FEAR_LEVEL and ser[j - 1][1] >= FEAR_LEVEL and j - last >= FEAR_REARM:
             out.append(d)
             last = j
     return out, (ser[0][0] if ser else None)
@@ -1239,8 +1241,10 @@ def build(items, today_text):
             fund_per[it["code"]] = R
             if not R.get("light"):
                 comp = R["comp"]
-                log(f"  {it['code']} {it['name']} (fund only, total return): " + ", ".join(
-                    f"{k} {comp[k]['cagr']:+.1f}%/{comp[k]['mdd']:.0f}%" for k in ("always", "v3") if comp.get(k)))
+                v3 = comp.get("v3") or {}
+                log(f"  {it['code']} {it['name']} (fund only, total return): {(comp.get('always') or {}).get('from')}…{(comp.get('always') or {}).get('to')}; "
+                    + ", ".join(f"{k} {comp[k]['cagr']:+.1f}%/{comp[k]['mdd']:.0f}%" for k in ("always", "v3") if comp.get(k))
+                    + (f"; v3 average position {v3.get('avg_weight')}%, {v3.get('trades_per_year')} trades/yr" if v3 else ""))
             continue
         per[it["code"]] = R
         for c in R["crashes"]:
@@ -1601,7 +1605,46 @@ def main():
         log(f"  {STRATEGY_NAMES[k]}: smaller max drawdown than always-invested on {v['mdd_better']}/{v['indices']}, higher return on "
             f"{v['cagr_better']}/{v['indices']}; median gap {v['median_cagr_gap']:+.2f}%/yr, drawdown {v['median_mdd_gap']:+.1f} points; "
             f"{v['median_trades_per_year']} trades/yr")
+    log_v15(doc)
     log(f"evidence.json {'saved' if saved else 'unchanged'}, {written} detail files written; took {time.monotonic() - STARTED:.0f}s")
+
+
+def log_v15(doc):
+    """v1.5.1: the v1.5 results in the log, so that the log alone can be checked."""
+    pct = lambda x: "--" if x is None else f"{x:.1f}%"
+    def st(q):
+        q = q or {}
+        return f"{pct(q.get('win'))} vs {pct(q.get('base_win'))} any day, {q.get('n', 0)} events" if q.get("n") else "no events"
+    sp = (doc["summary"].get("A_price") or {}).get("v3")
+    if sp:
+        log(f"  on price indices only (the v1.4 basis): v3 higher return on {sp['cagr_better']}/{sp['indices']}, median gap "
+            f"{sp['median_cagr_gap']:+.2f}%/yr, drawdown {sp['median_mdd_gap']:+.1f} points")
+    cz = doc.get("composite") or {}
+    if cz:
+        f = cz.get("fear") or {}
+        log(f"Composite conditions (pre-registered {cz.get('pre_registered')}; fear & greed {f.get('from')}…{f.get('to')}, "
+            f"{f.get('events')} entries, all 7 components from {f.get('full_from')}: {f.get('events_full')}):")
+        for c in cz.get("conditions", []):
+            p = c.get("pooled") or {}
+            x = (c.get("extra") or {}).get(250) or {}
+            log(f"  {c['name']}: {c.get('grade')} (250 d: {c.get('grade_250', '--')}); 60 d {st(p.get(60))}; 250 d {st(p.get(250))}"
+                + (f"; break-even median {x.get('break_even_median_days')} days, {x.get('not_recovered')} not recovered" if c.get("dir", 1) > 0 and x else "")
+                + (" [one per date]" if c.get("date_pooled") else ""))
+        sp_ = {x["name"]: x["pooled"] for x in cz.get("v3_split", [])}
+        for c in cz.get("conditions", []):
+            k = "加仓" if c.get("dir", 1) > 0 else "减仓"
+            a, b = sp_.get(f"v3{k}|{c['name']}|有"), sp_.get(f"v3{k}|{c['name']}|无")
+            if a and (a.get(120) or {}).get("n"):
+                log(f"  v3 {k} with {c['name']} in the last 20 days: 120 d {st(a.get(120))}; without: {st((b or {}).get(120))}")
+        for k, o in ((cz.get("overlay") or {}).get("summary") or {}).items():
+            log(f"  {OVERLAY_NAMES.get(k, k)} vs v3: higher return {o['cagr_better']}/{o['indices']} (median {o['median_cagr_gap']:+.2f}%/yr), "
+                f"smaller drawdown {o['mdd_better']}/{o['indices']} ({o['median_mdd_gap']:+.1f} points), shorter under water "
+                f"{o['under_water_shorter']}/{o['indices']} ({o['median_under_water_gap']:+.0f} days), changed on {o['changed']}")
+    ft = doc.get("fund_trend") or {}
+    if ft.get("pooled"):
+        log("Active funds, own NAV vs index (60 days, measured on the NAV):")
+        for x in ft["pooled"]:
+            log(f"  {x['name']}: own {x.get('own_grade')} ({st((x.get('own') or {}).get(60))}) | index {x.get('index_grade')} ({st((x.get('index') or {}).get(60))})")
 
 
 if __name__ == "__main__":
