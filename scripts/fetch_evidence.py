@@ -19,6 +19,7 @@ import datetime as _dt
 import json
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -28,14 +29,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402
 
-EVIDENCE_VERSION = "v1.4"
+EVIDENCE_VERSION = "v1.5"
 TIME_BUDGET = float(os.environ.get("EVIDENCE_TIME_BUDGET", 25 * 60))
 STARTED = time.monotonic()
 
 # ---- costs (§8.11; cash yield 1.0 % per the user on 2026-11-19)
 BUY_FEE = 0.0012
 REDEEM = [(7, 0.015), (365, 0.005)]          # held < 7 days 1.5 %, < 365 days 0.5 %, else 0
-CASH_YIELD = 0.010
+CASH_YIELD = 0.010                            # v1.4's constant; v1.5: only the fallback when no 余额宝 history is available
+# v1.5 (§0.2d-2): idle cash earns 余额宝 000198's 七日年化 of the previous day (published daily since 2013-05-30);
+# before that a constant (§0.2c-1, proposed 2.5 % a year)
+CASH_BEFORE = 0.025
+YEB_URL = "https://fund.eastmoney.com/pingzhongdata/000198.js"
+YEB_FIRST_LATEST = "2013-07-01"              # a real history starts by then; a shorter one is not used
+CASH_RATE = CASH_YIELD                        # float, or a function date → annual rate (set by main())
+CASH_INFO = {"source": "fixed", "rate": CASH_YIELD}
 HK_SETTLE_DAYS = 10                           # 港股 QDII redemption proceeds arrive after ~T+7–10: no interest meanwhile
 MIN_TRADE = 0.005                             # ignore weight drift below 0.5 % of the portfolio
 ROUND_TRIP = BUY_FEE + 0.005                  # cost charged to an event's 60-day result for grading (§8.12)
@@ -57,6 +65,13 @@ STRATEGY_NAMES = {"always": "一直满仓", "cross": "仅 20/51", "cross_trend":
                   "v2": "仓位计划 v2", "v3": "仓位计划 v3", "v3_weekly": "v3 + 周线 MACD 过滤", "v4": "候选 v4（纸面跟踪）"}
 # candidate v4 (written 2026-11-19, BEFORE any forward data): judged only on days from TRACK_START on; its backtest over the
 # history is shown for reference only (that history has been looked at twice)
+# v1.5 (§0.2d-1): CSI total-return indices (dividends reinvested). Returns of simulations and event studies use them; every
+# signal is still computed on the price index; the price-index results stay alongside for comparison
+TR_CODES = {"000300": "H00300", "000905": "H00905", "000852": "H00852", "000985": "H00985", "000016": "H00016",
+            "000922": "H00922", "000906": "H00906", "000932": "H00932"}
+TR_MIN_COVER = 0.95                           # share of the price days (from the TR index's first day) that it must cover
+TR_MAX_JUMPS = 5                              # days where TR and price moved > 2 % apart: more than this = misaligned data
+MAX_FUND_INDICES = 30                         # funds_map.json add_indices evaluated for the fund backtests (not pooled)
 TRACK_START = "2026-11-19"
 PAPER = ["always", "v3", "v4"]
 # the article's moving-average claims (2026-11-19), tested as written; pre-registered expectation: the first four no better
@@ -89,11 +104,14 @@ def redeem_rate(held_days, table=None):
     return 0.0
 
 
-def simulate(dates, closes, decisions, exec_ok, start, hk=False, cash_yield=CASH_YIELD, share="A"):
+def simulate(dates, closes, decisions, exec_ok, start, hk=False, cash_yield=None, share="A"):
     """decisions[i]: target weight 0..1 decided at the close of day i (None = no new decision).
     Execution at the close of the first later day with exec_ok; the latest pending decision wins.
     share "A": purchase fee, redemption 1.5 % / 0.5 % / 0; "C": no purchase fee, 1.5 % only within 7 days, 0.3 % a year
     sales service fee on the holding. Returns dict(value[], weight[], trades, fees) from day `start` (value 1.0 there)."""
+    if cash_yield is None:
+        cash_yield = CASH_RATE
+    rate_of = cash_yield if callable(cash_yield) else (lambda d, y=cash_yield: y)
     buy_fee = BUY_FEE if share == "A" else ETF_FEE if share == "E" else 0.0
     table = REDEEM if share == "A" else [(10 ** 9, ETF_FEE)] if share == "E" else C_REDEEM
     n = len(dates)
@@ -105,7 +123,7 @@ def simulate(dates, closes, decisions, exec_ok, start, hk=False, cash_yield=CASH
         want = decisions[start]
     for j in range(start + 1, n):
         d0, d1 = fm.d_of(dates[j - 1]), fm.d_of(dates[j])
-        cash *= (1 + cash_yield) ** ((d1 - d0).days / 365.0)
+        cash *= (1 + rate_of(dates[j - 1])) ** ((d1 - d0).days / 365.0)        # the rate known on the previous day
         if share == "C" and lots:                       # sales service fee, taken from the holding day by day
             keep = 1 - C_SERVICE_FEE * (d1 - d0).days / 365.0
             fees += sum(u for _, u in lots) * closes[j - 1] * (1 - keep)
@@ -474,6 +492,21 @@ def pool(per_index, name, h=60, codes=None, part=None):
                 rows.append((code, d, e, base))
     if not rows:
         return {"n": 0}, 0.0
+    out = pooled_stats(rows)
+    ok = tot = 0
+    for code, R in per_index.items():
+        x = R["events"].get(name)
+        if not x:
+            continue
+        st = x["stats"][h]
+        if st.get("n", 0) >= 3:
+            tot += 1
+            ok += st["win"] > st["base_win"] and st["median"] > st["base_median"]
+    return out, (ok / tot if tot else 0.0)
+
+
+def pooled_stats(rows):
+    """rows [(code, direction, event row {date, r, …}, baseline {win, median})] → the pooled statistics used for grading."""
     d = rows[0][1]
     dr = [d * e["r"] for _, _, e, _ in rows]
     wins, losses = [x for x in dr if x > 0], [-x for x in dr if x < 0]
@@ -493,16 +526,7 @@ def pool(per_index, name, h=60, codes=None, part=None):
     p, b = out["win"] / 100, out["payoff"]
     out["kelly"] = round(max(0.0, p - (1 - p) / b) * 100, 1) if b else None
     out["half_kelly"] = None if out["kelly"] is None else round(out["kelly"] / 2, 1)
-    ok = tot = 0
-    for code, R in per_index.items():
-        x = R["events"].get(name)
-        if not x:
-            continue
-        st = x["stats"][h]
-        if st.get("n", 0) >= 3:
-            tot += 1
-            ok += st["win"] > st["base_win"] and st["median"] > st["base_median"]
-    return out, (ok / tot if tot else 0.0)
+    return out
 
 
 # ====================================================================== extra checks
@@ -559,35 +583,408 @@ def fib_days(dates, closes):
     return ev
 
 
+# ====================================================================== composite conditions (v1.5; §0.7, pre-registered 2026-11-20)
+# Written from the pre-registration before any result was seen. Conditions are measured, never used by the published rules.
+C_HORIZONS = (20, 60, 120, 250)
+FEAR_LEVEL, FEAR_REARM = 15, 20               # 极度恐惧 = A-share fear & greed < 15 on the entry day; again only 20 trading days later
+FEAR_INDEX = "000985"                         # market-wide conditions are measured once per date, on 中证全指 (all A shares)
+DD_YEARS = (1, 3, 5)
+DD_LEVELS = (("接近", 0.8), ("超过", 1.0))
+DD_MIN_PRIOR = 0.05                           # a look-back window whose largest drawdown is under 5 % gives no comparison
+PAIR_DAYS = 20                                # 极度恐惧 within ±20 trading days of a drawdown condition; overlays act for 20 days
+C_FEAR, C_FEAR_FULL = "组合:极度恐惧", "组合:极度恐惧（七项齐全）"
+C_DD = {(y, lv): f"组合:回撤{lv}{y}年最大" for y in DD_YEARS for lv, _ in DD_LEVELS}
+C_DD_FEAR = {y: f"组合:回撤接近{y}年最大+极度恐惧" for y in DD_YEARS}
+C_BOTTOM = ("组合:极低估+初步止跌", "组合:极低估+周线止跌")
+C_TOP = ("组合:极高估+过热跌破MA20", "组合:极高估+S2")
+C_DATE_POOLED = {C_FEAR, C_FEAR_FULL, *C_DD_FEAR.values()}     # fear & greed is market-wide: one result per date
+C_NAMES = [C_FEAR, C_FEAR_FULL] + list(C_DD.values()) + list(C_DD_FEAR.values()) + list(C_BOTTOM) + list(C_TOP)
+C_EXPECT = {C_FEAR: "120 / 250 日好于任意一天", C_FEAR_FULL: "同上（2020 年起，样本少）",
+            **{n: ("无优势" if y == 1 else "多半样本不足") for (y, _), n in C_DD.items()},
+            **{n: ("无优势" if y == 1 else "多半样本不足") for y, n in C_DD_FEAR.items()},
+            C_BOTTOM[0]: "最有希望的一组", C_BOTTOM[1]: "最有希望的一组", C_TOP[0]: "好于只看极高估", C_TOP[1]: "好于只看极高估",
+            "overlay": "叠加可能缩短水下时间，收益差别小"}
+OVERLAYS = ("v3_bottom", "v3_top", "v3_both")
+OVERLAY_NAMES = {"v3_bottom": "v3 + 底部叠加", "v3_top": "v3 + 顶部叠加", "v3_both": "v3 + 两者"}
+_FEAR = {}                                    # the run's fear & greed events: {"all": [dates], "full": [dates], "info": {…}}
+
+
+def fear_events(rows, full):
+    """rows [date, score, n] (data/history/fear_greed_daily.json). full=False: every day with ≥ 2 components (components
+    added over time); full=True: only days with all of them. An event = the first day below FEAR_LEVEL after a day at or
+    above it, at least FEAR_REARM trading days after the previous event."""
+    k = max((r[2] for r in rows), default=0)
+    ser = [r for r in rows if (r[2] == k if full else r[2] >= 2)]
+    out, last = [], -10 ** 9
+    for j, (d, sc, _) in enumerate(ser):
+        if sc < FEAR_LEVEL and (j == 0 or ser[j - 1][1] >= FEAR_LEVEL) and j - last >= FEAR_REARM:
+            out.append(d)
+            last = j
+    return out, (ser[0][0] if ser else None)
+
+
+def load_fear():
+    doc = fm.read_json(os.path.join(fm.DATA_DIR, "history", "fear_greed_daily.json"), {}) or {}
+    rows = [r for r in doc.get("rows") or [] if isinstance(r, list) and len(r) == 3 and fm.ymd(r[0]) and isinstance(r[1], (int, float))]
+    _FEAR.clear()
+    if len(rows) < 250:
+        _FEAR["info"] = {"note": "no fear & greed daily history yet (fetch_market v15.5 writes it on weekends)"}
+        log("Composite: " + _FEAR["info"]["note"])
+        return
+    a, a0 = fear_events(rows, False)
+    f, f0 = fear_events(rows, True)
+    _FEAR.update({"all": a, "full": f, "info": {"from": a0, "full_from": f0, "to": rows[-1][0], "events": len(a), "events_full": len(f)}})
+    log(f"Composite: fear & greed {a0}…{rows[-1][0]}: {len(a)} 极度恐惧 entries (all 7 components from {f0}: {len(f)})")
+
+
+def positions(dates, ds):
+    """trading-day positions of the dates ds on an index's calendar (the first index day on or after each date)."""
+    out = []
+    for d in ds:
+        j = bisect.bisect_left(dates, d)
+        if j < len(dates) and (fm.d_of(dates[j]) - fm.d_of(d)).days <= 7:
+            out.append(j)
+    return sorted(set(out))
+
+
+def drawdown_days(dates, closes, years, ratio):
+    """The current decline = from the last closing high (all-time high so far) on. The first day of each decline on which
+    its drawdown reaches `ratio` × the largest drawdown of the `years` before that high (window inside the history; at
+    least DD_MIN_PRIOR). Only past prices are used."""
+    out, peak, fired, prior = [], 0, False, None
+    for i in range(1, len(closes)):
+        if closes[i] >= closes[peak]:
+            peak, fired, prior = i, False, None
+            continue
+        if fired:
+            continue
+        if prior is None:
+            w0 = fm.years_before(fm.d_of(dates[peak]), years).isoformat()
+            if w0 < dates[0]:
+                prior = 0.0
+            else:
+                j0, hi, mdd = bisect.bisect_left(dates, w0), 0.0, 0.0
+                for j in range(j0, peak + 1):
+                    hi = max(hi, closes[j])
+                    mdd = min(mdd, closes[j] / hi - 1)
+                prior = mdd if mdd <= -DD_MIN_PRIOR else 0.0
+        if prior < 0 and closes[i] / closes[peak] - 1 <= ratio * prior:
+            out.append(i)
+            fired = True
+    return out
+
+
+def pair_days(a_days, f_days, gap=PAIR_DAYS):
+    """For each day a: the first day on which a fear event and a lie within `gap` trading days of each other (the later of
+    the two: nothing from the future is used)."""
+    out = []
+    for a in a_days:
+        cand = [max(a, f) for f in f_days if abs(f - a) <= gap]
+        if cand:
+            out.append(min(cand))
+    return sorted(set(out))
+
+
+def condition_days(item, A, wk_events, closes):
+    """{name: (direction, [day indices])} of the composite conditions on one index (price closes; signals as published)."""
+    dates, n = item["dates"], len(closes)
+    out = {}
+    a_share = item["market"] == "a"
+    if item["code"] == FEAR_INDEX and _FEAR.get("all") is not None:
+        out[C_FEAR] = (1, positions(dates, _FEAR["all"]))
+        out[C_FEAR_FULL] = (1, positions(dates, _FEAR["full"]))
+    near = {}
+    for y in DD_YEARS:
+        for lv, ratio in DD_LEVELS:
+            days = drawdown_days(dates, closes, y, ratio)
+            out[C_DD[(y, lv)]] = (1, days)
+            if lv == "接近":
+                near[y] = days
+    if a_share and _FEAR.get("all") is not None:
+        fpos = positions(dates, _FEAR["all"])
+        for y in DD_YEARS:
+            out[C_DD_FEAR[y]] = (1, pair_days(near[y], fpos))
+    W = fs.V3_LOWHIGH_DAYS
+    new_low = [i >= W - 1 and closes[i] < min(closes[i - W + 1:i]) for i in range(n)]
+    m20, s20, zone = A["ma"][20], A["sst"][20], A["zone"]
+    def edge(cond):
+        return [i for i in range(1, n) if cond[i] and not cond[i - 1]]
+    calm_up = [m20[i] is not None and closes[i] > m20[i] and not any(new_low[max(0, i - fs.V3_CALM_DAYS + 1):i + 1]) for i in range(n)]
+    wk_up = [any(e in ("周线绿柱缩短过半", "周线翻红") for e in wk_events.get(i, [])) for i in range(n)]
+    out[C_BOTTOM[0]] = (1, edge([zone[i] == 0 and calm_up[i] for i in range(n)]))
+    out[C_BOTTOM[1]] = (1, edge([zone[i] == 0 and wk_up[i] for i in range(n)]))
+    first_below = [i > 0 and m20[i] is not None and m20[i - 1] is not None and closes[i] < m20[i] and closes[i - 1] >= m20[i - 1]
+                   and s20[i] != 1 and bool(A["over"][i]) for i in range(n)]
+    out[C_TOP[0]] = (-1, edge([zone[i] == 4 and first_below[i] for i in range(n)]))
+    out[C_TOP[1]] = (-1, edge([zone[i] == 4 and "S2" in A["swing"][i] for i in range(n)]))
+    return out
+
+
+def under_water(cl, e, look=C_HORIZONS[-1]):
+    """Trading days from entry until the close is back at or above the entry close, after first falling below it;
+    0 if it does not fall below within `look` days; None if it has not recovered by the end of the data."""
+    below = next((k for k in range(1, min(look, len(cl) - 1 - e) + 1) if cl[e + k] < cl[e]), None)
+    if below is None:
+        return 0
+    back = next((k for k in range(below + 1, len(cl) - e) if cl[e + k] >= cl[e]), None)
+    return back
+
+
+def active(days, n, span=PAIR_DAYS):
+    """True on a condition day and the span − 1 trading days after it."""
+    on = [False] * n
+    for d in days:
+        for k in range(d, min(n, d + span)):
+            on[k] = True
+    return on
+
+
+def plan_v3_overlay(T_raw, zone, over, trend, events, closes, ma, sst, swing, sig, bottom=None, top=None):
+    """Plan v3 exactly as fs.plan_v3 (a copy; a test checks they agree when no overlay is given), plus the pre-registered
+    overlays (§0.7): bottom[i] → tier 2 of adding is allowed without the calm condition (no new 60-day low in 10 days);
+    top[i] → when reducing is due (gap ≥ 10), reduce to the target at once."""
+    ACT_MIN, V3_CALM_DAYS, V3_TIER_CAP, TRAIL_SIGMA, round5 = fs.ACT_MIN, fs.V3_CALM_DAYS, fs.V3_TIER_CAP, fs.TRAIL_SIGMA, fs.round5
+    n = len(closes)
+    held, action = [None] * n, [0] * n
+    W = fs.V3_LOWHIGH_DAYS
+    new_low = [i >= W - 1 and closes[i] < min(closes[i - W + 1:i]) for i in range(n)]
+    new_high = [i >= W - 1 and closes[i] > max(closes[i - W + 1:i]) for i in range(n)]
+    H, used_b, used_s, valve = None, set(), set(), False
+    for i in range(n):
+        T = T_raw[i]
+        if T is None or ma[20][i] is None or ma[51][i] is None:
+            H, used_b, used_s, valve = None, set(), set(), False
+            continue
+        if H is None:
+            H = round5(T)
+            held[i] = H
+            continue
+        if new_low[i]:
+            used_b = set()
+        if new_high[i]:
+            used_s = set()
+        gap = T - H
+        if abs(gap) < ACT_MIN:
+            used_b, used_s, valve = set(), set(), False
+            held[i] = H
+            continue
+        c, m20, m51, s20, s51 = closes[i], ma[20][i], ma[51][i], sst[20][i], sst[51][i]
+        if gap > 0:
+            calm = not any(new_low[max(0, i - V3_CALM_DAYS + 1):i + 1])
+            cand = []
+            if calm and c > m20:
+                cand.append(1)
+            if (calm or (bottom is not None and bottom[i])) and c > m20 and (s20 == 1 or "回踩" in events[i]):
+                cand.append(2)
+            if calm and c > m20 and ("金叉" in events[i] or (i > 0 and trend[i] in ("转折", "上升") and trend[i - 1] == "下降")):
+                cand.append(3)
+            cand = [x for x in cand if x not in used_b]
+            if cand:
+                tier = max(cand)
+                step = min(V3_TIER_CAP[tier], round5(T) - H)
+                if step > 0:
+                    used_b |= set(range(1, tier + 1))
+                    action[i], H = step, H + step
+        else:
+            if top is not None and top[i]:
+                step = round5(T) - H
+                if step < 0:
+                    used_s |= {1, 2, 3}
+                    action[i], H = step, H + step
+                held[i] = H
+                continue
+            trail = 1 - (TRAIL_SIGMA * sig[i] / 100 if sig[i] else 0.08)
+            w0 = max(0, i - W + 1)
+            lo_j = min(range(w0, i + 1), key=lambda j: (closes[j], -j))
+            hi = max(closes[lo_j:i + 1])
+            cand = []
+            if c < m20 and s20 == 0:
+                cand.append(1)
+            if "死叉" in events[i] or (c < m20 and s20 == -1):
+                cand.append(2)
+            if c <= hi * trail or (c < m51 and s51 in (0, -1)) or ("S2" in swing[i] and m20 < m51):
+                cand.append(3)
+            cand = [x for x in cand if x not in used_s]
+            if cand:
+                tier = max(cand)
+                step = max(-V3_TIER_CAP[tier], round5(T) - H)
+                if step < 0:
+                    used_s |= set(range(1, tier + 1))
+                    action[i], H = step, H + step
+            elif zone[i] == 4 and over[i] and not valve:
+                step = max(-10, round5(T) - H)
+                if step < 0:
+                    valve = True
+                    action[i], H = step, H + step
+        held[i] = H
+    return {"held": held, "action": action}
+
+
+def max_under_water(dates, value, start):
+    """The longest stretch (calendar days) the equity curve spent below its previous peak."""
+    peak, since, worst = None, None, 0
+    for j in range(start, len(dates)):
+        v = value[j]
+        if v is None:
+            continue
+        if peak is None or v >= peak:
+            if since is not None:
+                worst = max(worst, (fm.d_of(dates[j]) - fm.d_of(since)).days)
+            peak, since = v, None
+        elif since is None:
+            since = dates[j - 1]
+    if since is not None:
+        worst = max(worst, (fm.d_of(dates[-1]) - fm.d_of(since)).days)
+    return worst
+
+
+def composite_part(item, A, wk_events, px, exec_ok, start, start_c, hk):
+    """The three test layers of §0.7 on one index: ① event studies (20 / 60 / 120 / 250 days, worst interim loss, days to
+    break even) ② v3's own moves split by the condition ③ v3 with the overlays."""
+    dates, closes, n = item["dates"], item["closes"], len(item["closes"])
+    cdays = condition_days(item, A, wk_events, closes)
+    long_names = {C_FEAR, C_FEAR_FULL, *C_DD.values(), *C_DD_FEAR.values()}
+    base = {s0: {d: {h: baseline(px, exec_ok, s0, d, h) for h in C_HORIZONS} for d in (1, -1)} for s0 in {start, start_c}}
+    parts = {"main": {"events": {}, "base": base[start]}, "long": {"events": {}, "base": base[start_c]}}
+    for name, (d, days) in cdays.items():
+        key = "long" if name in long_names else "main"
+        s0 = start_c if key == "long" else start
+        days = [i for i in days if i >= s0 and px[i] is not None]
+        rows = {h: study(px, dates, exec_ok, days, d, h) for h in C_HORIZONS}
+        for r in rows[C_HORIZONS[-1]]:
+            r["uw"] = under_water(px, r["e"]) if d > 0 else None
+        uw = {r["i"]: r["uw"] for r in rows[C_HORIZONS[-1]]}
+        for h in C_HORIZONS[:-1]:                       # break-even days for events too young for 250 days: from the shorter rows
+            for r in rows[h]:
+                r["uw"] = uw.get(r["i"], under_water(px, r["e"]) if d > 0 else None)
+        parts[key]["events"][name] = {"dir": d, "rows": rows, "days": len(days),
+                                      "stats": {h: summarize([x for x in rows[h] if x["indep"]], d, parts[key]["base"][d][h]) for h in C_HORIZONS}}
+    # ② v3's moves split by the condition (a condition day within the last PAIR_DAYS trading days, that day included)
+    split = {}
+    v3_add = [i for i in range(start, n) if A["action"][i] > 0]
+    v3_cut = [i for i in range(start, n) if A["action"][i] < 0]
+    for name, (d, days) in cdays.items():
+        on = active(days, n)
+        moves = v3_add if d > 0 else v3_cut
+        for label, sel in (("有", [i for i in moves if on[i]]), ("无", [i for i in moves if not on[i]])):
+            nm = f"v3{'加仓' if d > 0 else '减仓'}|{name}|{label}"
+            rows = {h: study(px, dates, exec_ok, sel, d, h) for h in (60, 120, 250)}
+            split[nm] = {"dir": d, "rows": rows, "stats": {h: summarize([x for x in rows[h] if x["indep"]], d, base[start][d][h]) for h in (60, 120, 250)}}
+    parts["split"] = {"events": split, "base": base[start]}
+    # ③ overlays
+    over = {}
+    if any(h is not None for h in A["held"]):
+        bot = active(sorted(set(cdays[C_BOTTOM[0]][1]) | set(cdays[C_BOTTOM[1]][1])), n)
+        top = active(sorted(set(cdays[C_TOP[0]][1]) | set(cdays[C_TOP[1]][1])), n)
+        args = (A["v2"]["target_raw"], A["zone"], A["over"], A["trend"], A["events"], closes, A["ma"], A["sst"], A["swing"], A["sig"])
+        plans = {"v3": {"held": A["held"]}, "v3_bottom": plan_v3_overlay(*args, bottom=bot), "v3_top": plan_v3_overlay(*args, top=top),
+                 "v3_both": plan_v3_overlay(*args, bottom=bot, top=top)}
+        for key, P in plans.items():
+            sim = simulate(dates, px, changes_only([None if h is None else h / 100 for h in P["held"]], start), exec_ok, start, hk=hk)
+            m = metrics(dates, sim, start)
+            if m:
+                m["under_water_days"] = max_under_water(dates, sim["value"], start)
+                m["days_changed"] = sum(1 for a, b in zip(P["held"], A["held"]) if a != b)
+            over[key] = m
+    return parts, over
+
+
+def pool_by_date(per, name, h, part="cz_long"):
+    """Market-wide conditions: the events of all indices on the same entry date count once (their results averaged),
+    and dates closer than h trading days to the previous counted date are not independent."""
+    by_date = {}
+    for code, R in per.items():
+        x = (R.get(part) or {}).get("events", {}).get(name)
+        if not x:
+            continue
+        b = R[part]["base"][x["dir"]][h]
+        for e in x["rows"][h]:
+            by_date.setdefault(e["date"], []).append((x["dir"], e, b))
+    rows, last_e = [], None
+    for d in sorted(by_date):
+        xs = by_date[d]
+        if last_e is not None and len(fs_days_between(last_e, d)) < h:
+            continue
+        last_e = d
+        dirn = xs[0][0]
+        uws = [x[1].get("uw") for x in xs]
+        e = {"date": d, "r": sum(x[1]["r"] for x in xs) / len(xs), "adv": min(x[1]["adv"] for x in xs) if dirn > 0 else max(x[1]["adv"] for x in xs),
+             "uw": None if any(u is None for u in uws) else max(uws)}
+        b = {"win": sum(x[2]["win"] for x in xs) / len(xs), "median": sum(x[2]["median"] for x in xs) / len(xs)}
+        rows.append((f"{len(xs)}", dirn, e, b))
+    if not rows:
+        return {"n": 0}, 0.0, []
+    return pooled_stats(rows), 1.0 if len(rows) >= 3 else 0.0, rows
+
+
+_A_CAL = []                                    # the A-share trading calendar of the run (for date pooling)
+
+
+def fs_days_between(a, b):
+    i, j = bisect.bisect_left(_A_CAL, a), bisect.bisect_left(_A_CAL, b)
+    return _A_CAL[i:j]
+
+
 # ====================================================================== one index
 
-def evaluate(item, a_dates):
+def evaluate(item, a_dates, light=False):
+    """light=True (an index only a fund needs, v1.5): the daily states only, for the fund backtests."""
     dates, closes = item["dates"], item["closes"]
     n = len(dates)
     A = fs.analyze(dates, closes, item["amounts"], item["val_obs"], item["basis"])
     hk = item["market"] == "hk"
     aset = set(a_dates or [])
     exec_ok = [(d in aset) if (hk and aset) else True for d in dates]
+    if light:
+        return {"A": A, "light": True, "exec_ok": exec_ok}
     wk_events, wk_ok = weekly_macd(dates, closes)
     # v3 with the weekly MACD filter: tier 3 of adding only when the weekly bar has improved (Round 41)
     P3w = fs.plan_v3(A["v2"]["target_raw"], A["zone"], A["over"], A["trend"], A["events"], closes, A["ma"], A["sst"], A["swing"], A["sig"],
                      tier3_ok=wk_ok)
     starts = [i for i in range(n) if A["held"][i] is not None]
     start = starts[0] if starts else next(i for i in range(n) if A["trend"][i] is not None)
-    dec = {"always": changes_only([1.0] * n, start),
-           "cross": changes_only(cross_decisions(A, n, False), start), "cross_trend": changes_only(cross_decisions(A, n, True), start)}
+    # v1.5: returns from the total-return index where there is one (from the first day both exist), signals from the price index
+    tr = item.get("tr")
+    if tr:
+        start = max(start, next(i for i, x in enumerate(tr) if x is not None))
+    px = tr or closes
     P4 = plan_v4(A["v2"]["target_raw"], A["zone"], A["over"], A["regime"], A["swing"])
-    if starts:
-        for key, held in (("v1", A["v1"]["held"]), ("v2", A["v2"]["held"]), ("v3", A["held"]), ("v3_weekly", P3w["held"]), ("v4", P4["held"])):
-            dec[key] = changes_only([None if h is None else h / 100 for h in held], start)
-    comp, comp_c, curves = {}, {}, {}
-    for key, ds in dec.items():
-        sim = simulate(dates, closes, ds, exec_ok, start, hk=hk)
-        comp[key] = metrics(dates, sim, start)
-        curves[key] = sim["value"]
-        comp_c[key] = metrics(dates, simulate(dates, closes, ds, exec_ok, start, hk=hk, share="C"), start)
-    base = {d: {h: baseline(closes, exec_ok, start, d, h) for h in HORIZONS} for d in (1, -1)}
-    # price-only, whole history: from the first day the trend (MA250 and its slope) exists
+
+    def decisions(s0):
+        dec = {"always": changes_only([1.0] * n, s0),
+               "cross": changes_only(cross_decisions(A, n, False), s0), "cross_trend": changes_only(cross_decisions(A, n, True), s0)}
+        if starts:
+            for key, held in (("v1", A["v1"]["held"]), ("v2", A["v2"]["held"]), ("v3", A["held"]), ("v3_weekly", P3w["held"]), ("v4", P4["held"])):
+                dec[key] = changes_only([None if h is None else h / 100 for h in held], s0)
+        return dec
+
+    dec = decisions(start)
+    sig = signal_days(A, wk_events, n)
+    for name, days in article_days(closes, A["kf"]).items():
+        if days:
+            sig[name] = (1, days)
+
+    def returns_part(cl, with_curves):
+        """Everything measured in returns, on the closes `cl` (total-return or price)."""
+        comp, comp_c, curves = {}, {}, {}
+        for key, ds in dec.items():
+            sim = simulate(dates, cl, ds, exec_ok, start, hk=hk)
+            comp[key] = metrics(dates, sim, start)
+            if with_curves:
+                curves[key] = sim["value"]
+            comp_c[key] = metrics(dates, simulate(dates, cl, ds, exec_ok, start, hk=hk, share="C"), start)
+        base = {d: {h: baseline(cl, exec_ok, start, d, h) for h in HORIZONS} for d in (1, -1)}
+        events = {}
+        for name, (d, days) in sig.items():
+            days = [i for i in days if i >= start]
+            rows = {h: study(cl, dates, exec_ok, days, d, h) for h in HORIZONS}
+            events[name] = {"dir": d, "rows": rows,
+                            "stats": {h: summarize([x for x in rows[h] if x["indep"]], d, base[d][h]) for h in HORIZONS}}
+        return {"comp": comp, "comp_c": comp_c, "curves": curves, "base": base, "events": events}
+
+    main = returns_part(px, True)
+    price = returns_part(closes, False) if tr else main
+    # price-only, whole history: from the first day the trend (MA250 and its slope) exists (stays on the price index)
     start_long = next((i for i in range(n) if A["trend"][i] is not None), start)
     comp_long, events_long = {}, {}
     for key in LONG_STRATEGIES:
@@ -595,29 +992,22 @@ def evaluate(item, a_dates):
                "cross_trend": changes_only(cross_decisions(A, n, True), start_long)}[key]
         comp_long[key] = metrics(dates, simulate(dates, closes, ds_, exec_ok, start_long, hk=hk), start_long)
     base_long = {d: {h: baseline(closes, exec_ok, start_long, d, h) for h in HORIZONS} for d in (1, -1)}
-    sig = signal_days(A, wk_events, n)
-    for name, days in article_days(closes, A["kf"]).items():
-        if days:
-            sig[name] = (1, days)
     for name, (d, days) in sig.items():
         if name in LONG_EVENTS:
             days = [i for i in days if i >= start_long]
             rows = {h: study(closes, dates, exec_ok, days, d, h) for h in HORIZONS}
             events_long[name] = {"dir": d, "rows": rows,
                                  "stats": {h: summarize([x for x in rows[h] if x["indep"]], d, base_long[d][h]) for h in HORIZONS}}
-    events = {}
-    for name, (d, days) in sig.items():
-        days = [i for i in days if i >= start]
-        rows = {h: study(closes, dates, exec_ok, days, d, h) for h in HORIZONS}
-        events[name] = {"dir": d, "rows": rows,
-                        "stats": {h: summarize([x for x in rows[h] if x["indep"]], d, base[d][h]) for h in HORIZONS}}
+    # v1.5: composite conditions (§0.7); the drawdown and fear conditions need no valuation: whole history (where px exists)
+    start_c = max(start_long, next(i for i, x in enumerate(px) if x is not None))
+    cz, overlay = composite_part(item, A, wk_events, px, exec_ok, start, start_c, hk)
     # paper tracking: from TRACK_START on only, each rule starting from its own position on that day
     ts = bisect.bisect_left(dates, TRACK_START)
     paper = {"days": max(0, n - ts)}
     if ts < n and starts:
         for key, held in (("always", [100] * n), ("v3", A["held"]), ("v4", P4["held"])):
             ds_ = changes_only([None if h is None else h / 100 for h in held], ts)
-            sim = simulate(dates, closes, ds_, exec_ok, ts, hk=hk)
+            sim = simulate(dates, px, ds_, exec_ok, ts, hk=hk)
             v = [x for x in sim["value"][ts:] if x is not None]
             pk, mdd = v[0], 0.0
             for x in v:
@@ -625,12 +1015,127 @@ def evaluate(item, a_dates):
                 mdd = min(mdd, x / pk - 1)
             paper[key] = {"total": round((v[-1] - 1) * 100, 2), "mdd": round(mdd * 100, 2), "trades": sim["trades"],
                           "position_now": held[-1] if key != "always" else 100}
-    return {"A": A, "start": start, "comp": comp, "comp_c": comp_c, "curves": curves, "comp_long": comp_long, "paper": paper, "P4": P4,
-            "long": {"events": events_long, "base": base_long, "from": dates[start_long]}, "base": base, "events": events,
+    return {"A": A, "start": start, "comp": main["comp"], "comp_c": main["comp_c"], "curves": main["curves"], "comp_long": comp_long,
+            "paper": paper, "P4": P4, "basis": "tr" if tr else "price", "px": px,
+            "price": {"comp": price["comp"], "comp_c": price["comp_c"], "events": price["events"], "base": price["base"]},
+            "long": {"events": events_long, "base": base_long, "from": dates[start_long]}, "base": main["base"], "events": main["events"],
+            "cz": cz["main"], "cz_long": cz["long"], "cz_split": cz["split"], "overlay": overlay, "cz_from": dates[start_c],
             "crashes": crashes(dates, closes, A, exec_ok), "fib": fib_days(dates, closes), "exec_ok": exec_ok}
 
 
 # ====================================================================== data (the signal monitor's universe)
+
+def parse_yeb(text):
+    """pingzhongdata of 余额宝 000198 → (dates, annual rates as fractions) from Data_sevenDaysYearIncome."""
+    m = re.search(r"Data_sevenDaysYearIncome\s*=\s*(\[.*?\]);", text, re.S)
+    pts = json.loads(m.group(1)) if m else []
+    out = {}
+    for x in pts:
+        if isinstance(x, list) and len(x) >= 2 and isinstance(x[1], (int, float)) and 0 < x[1] < 20:
+            out[datetime.fromtimestamp(int(x[0]) / 1000, fm.BJ).date().isoformat()] = round(x[1] / 100, 6)
+    ds = sorted(out)
+    return ds, [out[d] for d in ds]
+
+
+def cash_rate_from(ds, vs):
+    """date → annual rate: the latest 七日年化 published on or before that date; CASH_BEFORE before the history starts."""
+    def rate(d):
+        j = bisect.bisect_right(ds, d) - 1
+        return CASH_BEFORE if j < 0 else vs[j]
+    return rate
+
+
+def load_cash():
+    """余额宝 history from the source; on failure the copy kept in data/history/yuebao.json (Actions cache); else v1.4's 1 %."""
+    path = os.path.join(fm.DATA_DIR, "history", "yuebao.json")
+    note = ""
+    try:
+        text = fm.get_bytes(YEB_URL, {"Referer": "https://fund.eastmoney.com/"}, attempts=2, timeout=40, deadline=60).decode("utf-8", "replace")
+        ds, vs = parse_yeb(text)
+        if len(ds) < 1000 or ds[0] > YEB_FIRST_LATEST:
+            raise RuntimeError(f"only {len(ds)} points from {ds[0] if ds else '--'}")
+        fm.write_if_changed(path, {"source": "余额宝 000198 七日年化", "dates": ds, "rates": vs}, ignore=())
+        src = "余额宝"
+    except Exception as e:
+        note = f"余额宝 not available ({type(e).__name__}: {str(e)[:80]})"
+        old = fm.read_json(path, {}) or {}
+        ds, vs = old.get("dates") or [], old.get("rates") or []
+        if len(ds) < 1000 or len(ds) != len(vs):
+            log(f"Cash: {note}; no saved copy → fixed {CASH_YIELD * 100:.1f} %")
+            return CASH_YIELD, {"source": "fixed", "rate": CASH_YIELD, "note": note}
+        src = "余额宝（上次保存的）"
+    rate = cash_rate_from(ds, vs)
+    info = {"source": src, "before": CASH_BEFORE, "from": ds[0], "to": ds[-1], "last": vs[-1],
+            "mean": round(sum(vs) / len(vs), 5), "points": len(ds)}
+    if note:
+        info["note"] = note
+    log(f"Cash: {src} 七日年化 {ds[0]}…{ds[-1]} ({len(ds)} points, last {vs[-1] * 100:.3f} %); before {ds[0]} fixed {CASH_BEFORE * 100:.1f} %"
+        + (f" [{note}]" if note else ""))
+    return rate, info
+
+
+def fetch_tr(code, today):
+    """CSI index-perf closes of a total-return index → {date: close} (no Eastmoney fill, no PE)."""
+    url = fm.CSI_URL.format(code=code, start=fs.CSI_START, end=today.strftime("%Y%m%d"))
+    j = fm.get_json(url, fm.CSI_HEADERS, attempts=3, timeout=60)
+    rows = j.get("data") if isinstance(j, dict) else None
+    out = {}
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
+            continue
+        d, c = fm.ymd(r.get("tradeDate")), fm.num(r.get("close"))
+        if d and d[5:] != "01-01" and c and c > 0:
+            out[d] = c
+    if len(out) < 250:
+        raise RuntimeError(f"CSI returned {len(out)} rows")
+    return out
+
+
+def align_tr(dates, closes, tr):
+    """The total-return closes on the price index's dates. A price day the TR index does not have (Eastmoney fill at the
+    end, a missing row) moves with the price index (no dividend that day). Returns (aligned list or None, info)."""
+    n = len(dates)
+    k0 = next((i for i, d in enumerate(dates) if d in tr), None)
+    if k0 is None:
+        return None, {"note": "no common day"}
+    out, filled, jumps = [None] * n, 0, 0
+    out[k0] = tr[dates[k0]]
+    for i in range(k0 + 1, n):
+        if dates[i] in tr:
+            out[i] = tr[dates[i]]
+            if dates[i - 1] in tr and abs(math.log(out[i] / out[i - 1]) - math.log(closes[i] / closes[i - 1])) > 0.02:
+                jumps += 1
+        else:
+            out[i] = out[i - 1] * closes[i] / closes[i - 1]
+            filled += 1
+    cover = 1 - filled / max(1, n - k0)
+    info = {"from": dates[k0], "filled": filled, "cover": round(cover, 4), "jumps": jumps}
+    if cover < TR_MIN_COVER or jumps > TR_MAX_JUMPS:
+        info["note"] = f"not used: covers {cover * 100:.1f} % of the days, {jumps} days > 2 % apart from the price index"
+        return None, info
+    yrs = (fm.d_of(dates[-1]) - fm.d_of(dates[k0])).days / 365.25
+    if yrs > 1:
+        info["dividend_per_year"] = round(((out[-1] / out[k0]) / (closes[-1] / closes[k0])) ** (1 / yrs) * 100 - 100, 2)
+    return out, info
+
+
+def attach_tr(items, today):
+    for it in items:
+        tc = TR_CODES.get(it["code"])
+        if not tc:
+            continue
+        try:
+            al, info = align_tr(it["dates"], it["closes"], fetch_tr(tc, today))
+        except Exception as e:
+            al, info = None, {"note": f"{type(e).__name__}: {e}"[:120]}
+        info["code"] = tc
+        it["tr_info"] = info
+        if al:
+            it["tr"] = al
+        log(f"  {it['code']} total return {tc}: " + (f"from {info['from']}, {info['filled']} days filled from the price index, "
+            f"dividends ≈ {info.get('dividend_per_year')} %/yr" if al else info.get("note", "not used")))
+        fm.pause()
+
 
 def load_universe(today):
     items, errors = [], {}
@@ -670,11 +1175,40 @@ def load_universe(today):
         b = fs.SW_BASIS.get(code, "avg")
         items.append({"code": code, "name": name, "group": "行业", "market": "a", "dates": ds, "closes": cl, "amounts": am,
                       "val_obs": vo, "basis": b, "egroup": {"pb": "周期与金融", "pe": "稳定与成长"}.get(b, "其他行业")})
+    # v1.5: indices that only the user's funds need (funds_map.json add_indices, as fetch_signals v1.6 monitors them). They were
+    # missing here, so funds on them had no backtest. They are NOT pooled into the grades or the summaries (that keeps the
+    # evidence comparable with earlier weeks, and many of them overlap a broad index): fund backtests and their own comparison only
+    fmap = fm.read_json(os.path.join(fm.DATA_DIR, "funds_map.json"), {}) or {}
+    have = {it["code"] for it in items} | set(errors)
+    for c in (fmap.get("add_indices") or [])[:MAX_FUND_INDICES]:
+        d = c if isinstance(c, dict) else {"code": c, "source": "csi"}
+        code = str(d.get("code") or "")
+        if code in have or code.startswith("801"):
+            continue
+        have.add(code)
+        try:
+            if d.get("source") == "em":
+                qid = str(d.get("qid") or "")
+                if not (re.fullmatch(r"[0-9A-Z]{3,10}", code) and re.fullmatch(r"\d{1,3}\.[0-9A-Za-z]{1,12}", qid)):
+                    continue
+                ds, cl, am = fs.fetch_em(qid)
+                vo, basis, name = [], "pe_only", str(d.get("name") or code)[:20]
+            elif re.fullmatch(r"[0-9A-Z]{6}", code):
+                nm, ds, cl, am, vo, _ = fs.fetch_csi_long(code, today)
+                basis, name = "pe_only", str(d.get("name") or nm or code)[:20]
+            else:
+                continue
+            items.append({"code": code, "name": name, "group": "自选", "market": "a", "dates": ds, "closes": cl, "amounts": am,
+                          "val_obs": vo, "basis": basis, "egroup": "自选", "fund_only": True})
+        except Exception as e:
+            errors[code] = f"{type(e).__name__}: {e}"[:160]
+        fm.pause()
     for it in items:                                    # a hole in a history: the last continuous stretch only (as v1.1)
         k, _ = fs.last_segment(it["dates"])
         if k:
             it["dates"], it["closes"], it["amounts"] = it["dates"][k:], it["closes"][k:], it["amounts"][k:]
             it["val_obs"] = [o for o in it["val_obs"] if o[0] >= it["dates"][0]]
+    attach_tr(items, today)
     return items, errors
 
 
@@ -688,28 +1222,36 @@ def r1(x, nd=1):
 def build(items, today_text):
     a_dates = next((it["dates"] for it in items if it["code"] == "000300"), None) or next((it["dates"] for it in items if it["market"] == "a"), [])
     per, details, crash_rows, fib_pool, errors = {}, {}, [], {r: [] for r in FIB_RATIOS + FIB_CONTROL}, {}
+    fund_per = {}                                  # v1.5: indices only funds need (not pooled)
     _PER.clear()
-    for it in items:
+    for it in sorted(items, key=lambda x: bool(x.get("fund_only"))):       # the pooled universe first, then the fund-only indices
         if time_left() < 60:
             errors[it["code"]] = "time budget used up"
             continue
         try:
-            R = evaluate(it, a_dates)
+            R = evaluate(it, a_dates, light=bool(it.get("fund_only")) and not it.get("tr"))
         except Exception as e:
             errors[it["code"]] = f"{type(e).__name__}: {e}"[:160]
             log(f"  {it['code']}: failed ({errors[it['code']]})")
             continue
-        per[it["code"]] = R
         _PER[it["code"]] = R
+        if it.get("fund_only"):
+            fund_per[it["code"]] = R
+            if not R.get("light"):
+                comp = R["comp"]
+                log(f"  {it['code']} {it['name']} (fund only, total return): " + ", ".join(
+                    f"{k} {comp[k]['cagr']:+.1f}%/{comp[k]['mdd']:.0f}%" for k in ("always", "v3") if comp.get(k)))
+            continue
+        per[it["code"]] = R
         for c in R["crashes"]:
             crash_rows.append({"code": it["code"], "name": it["name"], **c})
-        base = R["base"][1][60]
+        base = R["price"]["base"][1][60]               # Fibonacci levels are a price pattern: price closes, price baseline
         for r, days in R["fib"].items():
             for x in study(it["closes"], it["dates"], R["exec_ok"], [i for i in days if i >= R["start"]], 1, 60):
                 if x["indep"]:
                     fib_pool[r].append((x["r"], base))
         comp = R["comp"]
-        log(f"  {it['code']} {it['name']}: {comp['always']['from']}…{comp['always']['to']}; "
+        log(f"  {it['code']} {it['name']}{' (total return)' if R['basis'] == 'tr' else ''}: {comp['always']['from']}…{comp['always']['to']}; "
             + ", ".join(f"{k} {comp[k]['cagr']:+.1f}%/{comp[k]['mdd']:.0f}%" for k in STRATEGIES if comp.get(k)))
         # weekly curves for the app (step 3)
         dates = it["dates"]
@@ -738,13 +1280,21 @@ def build(items, today_text):
             groups[gname] = {"grade": gg, "checks": gc, "pooled": gp, "share_ok": round(gs, 2), "indices": len(codes)}
         signals.append({"name": nm, "dir": pooled.get("dir"), "grade": g, "checks": checks, "pooled": pooled, "share_ok": round(share, 2),
                         "groups": groups, "by_index": by_index})
+    composite = composite_report(per, a_dates)
+    # v1.5: the same grades with every index on its price index (= the basis up to v1.4), for comparison
+    signals_price = []
+    for nm in names:
+        pooled, share = pool(per, nm, 60, part="price")
+        g, checks = grade(pooled, share) if pooled.get("n") else ("样本不足", ["没有事件"])
+        signals_price.append({"name": nm, "dir": pooled.get("dir"), "grade": g, "checks": checks, "pooled": pooled, "share_ok": round(share, 2)})
     # rule comparison summary across indices
-    def comp_summary(key, codes):
+    def comp_summary(key, codes, src=None):
         out = {}
         for k in STRATEGIES:
             if k == "always":
                 continue
-            rows = [(per[c][key][k], per[c][key]["always"]) for c in codes if per[c][key].get(k) and per[c][key].get("always")]
+            P = {c: (per[c][src] if src else per[c]) for c in codes}
+            rows = [(P[c][key][k], P[c][key]["always"]) for c in codes if P[c][key].get(k) and P[c][key].get("always")]
             if rows:
                 out[k] = {"indices": len(rows), "mdd_better": sum(1 for a, b in rows if a["mdd"] > b["mdd"]),
                           "cagr_better": sum(1 for a, b in rows if a["cagr"] > b["cagr"]),
@@ -754,7 +1304,8 @@ def build(items, today_text):
         return out
     egroup = {it["code"]: it.get("egroup") for it in items}
     summary = {"A": comp_summary("comp", list(per)), "C": comp_summary("comp_c", list(per)),
-               "groups": {g: comp_summary("comp", [c for c in per if egroup.get(c) == g]) for g in GROUPS}}
+               "groups": {g: comp_summary("comp", [c for c in per if egroup.get(c) == g]) for g in GROUPS},
+               "A_price": comp_summary("comp", list(per), "price"), "C_price": comp_summary("comp_c", list(per), "price")}
     # price-only, whole history
     long_signals = []
     for nm in LONG_EVENTS:
@@ -796,18 +1347,96 @@ def build(items, today_text):
         crash_sum[label + "_vs_bottom_median"] = r1(statistics.median(xs)) if xs else None
     xs = [c["v3_first_add"]["vs_bottom"] for c in crash_rows if c["v3_first_add"]]
     crash_sum["v3_vs_bottom_median"] = r1(statistics.median(xs)) if xs else None
-    indices = [{"code": c, "name": next(it["name"] for it in items if it["code"] == c), "group": next(it["group"] for it in items if it["code"] == c),
-                "egroup": egroup.get(c), "comparison": R["comp"], "comparison_c": R["comp_c"], "comparison_long": R["comp_long"],
-                "long_from": R["long"]["from"], "paper": R["paper"],
-                "base60": {"buy": R["base"][1][60], "sell": R["base"][-1][60]}} for c, R in per.items()]
+    item_of = {it["code"]: it for it in items}
+
+    def index_row(c, R):
+        it = item_of[c]
+        row = {"code": c, "name": it["name"], "group": it["group"], "egroup": egroup.get(c), "basis": R["basis"],
+               "comparison": R["comp"], "comparison_c": R["comp_c"], "comparison_long": R["comp_long"],
+               "long_from": R["long"]["from"], "paper": R["paper"], "base60": {"buy": R["base"][1][60], "sell": R["base"][-1][60]}}
+        if it.get("tr_info"):
+            row["tr"] = it["tr_info"]
+        if R["basis"] == "tr":
+            row["comparison_price"], row["comparison_c_price"] = R["price"]["comp"], R["price"]["comp_c"]
+        return row
+    indices = [index_row(c, R) for c, R in per.items()]
+    fund_indices = [{"code": c, "name": item_of[c]["name"], **({"basis": R["basis"], "comparison": R["comp"], "comparison_price": R["price"]["comp"],
+                                                               "tr": item_of[c].get("tr_info")} if not R.get("light") else {"basis": "states only"})}
+                    for c, R in fund_per.items()]
     doc = {"schema": 1, "version": EVIDENCE_VERSION, "generated_beijing": today_text, "rules": fs.RULES,
            "costs": {"A": {"buy": BUY_FEE, "redeem": REDEEM}, "C": {"buy": 0, "redeem": C_REDEEM, "service_fee": C_SERVICE_FEE},
-                     "cash_yield": CASH_YIELD, "hk_settle_days": HK_SETTLE_DAYS, "round_trip_for_grades": ROUND_TRIP}, "groups": GROUPS,
-           "strategies": STRATEGY_NAMES, "summary": summary, "signals": signals, "indices": indices,
+                     "cash_yield": CASH_RATE if not callable(CASH_RATE) else None, "cash": CASH_INFO,
+                     "hk_settle_days": HK_SETTLE_DAYS, "round_trip_for_grades": ROUND_TRIP}, "groups": GROUPS,
+           "strategies": STRATEGY_NAMES, "summary": summary, "signals": signals, "signals_price": signals_price, "indices": indices,
+           "fund_indices": fund_indices, "tr_codes": TR_CODES, "composite": composite,
            "extra": {"crashes": crash_rows, "crash_summary": crash_sum, "fib": fib},
            "long": {"strategies": LONG_STRATEGIES, "summary": long_summary, "signals": long_signals},
            "paper": {"start": TRACK_START, "rules": PAPER, "summary": paper_summary}, "errors": errors}
     return doc, details
+
+
+def cz_extra(rows, d):
+    """worst interim result and days to break even over the counted events."""
+    if not rows:
+        return {}
+    adv = [e["adv"] for e in rows]
+    out = {"worst_interim_median": round(100 * statistics.median(adv), 2), "worst_interim": round(100 * (min(adv) if d > 0 else max(adv)), 2)}
+    if d > 0:
+        uw = [e.get("uw") for e in rows]
+        known = [x for x in uw if x is not None]
+        out.update({"break_even_median_days": statistics.median(known) if known else None, "never_below": sum(1 for x in known if x == 0),
+                    "not_recovered": sum(1 for x in uw if x is None)})
+    return out
+
+
+def composite_report(per, a_dates):
+    _A_CAL[:] = list(a_dates or [])
+    long_names = {C_FEAR, C_FEAR_FULL, *C_DD.values(), *C_DD_FEAR.values()}
+    conds = []
+    for nm in C_NAMES:
+        part = "cz_long" if nm in long_names else "cz"
+        d = next((R[part]["events"][nm]["dir"] for R in per.values() if nm in (R.get(part) or {}).get("events", {})), None)
+        if d is None:
+            conds.append({"name": nm, "grade": "样本不足", "checks": ["没有数据（例如还没有恐惧贪婪的每日历史）"], "pooled": {}, "expect": C_EXPECT.get(nm)})
+            continue
+        pooled, extra, grades = {}, {}, {}
+        for h in C_HORIZONS:
+            _, share = pool(per, nm, h, part=part)
+            if nm in C_DATE_POOLED:
+                st, _, rows = pool_by_date(per, nm, h, part)
+                rows = [e for _, _, e, _ in rows]
+            else:
+                st, _ = pool(per, nm, h, part=part)
+                rows = [e for R in per.values() for e in ((R.get(part) or {}).get("events", {}).get(nm, {}).get("rows", {}).get(h, [])) if e["indep"]]
+            pooled[h] = st
+            extra[h] = cz_extra(rows, d)
+            if h in (60, 250):
+                grades[h] = grade(st, share) if st.get("n") else ("样本不足", ["没有事件"])
+        conds.append({"name": nm, "dir": d, "period": "whole history" if part == "cz_long" else "from the first day with valuation",
+                      "date_pooled": nm in C_DATE_POOLED, "grade": grades[60][0], "checks": grades[60][1],
+                      "grade_250": grades[250][0], "checks_250": grades[250][1], "pooled": pooled, "extra": extra, "expect": C_EXPECT.get(nm)})
+    split = []
+    names = sorted({k for R in per.values() for k in (R.get("cz_split") or {}).get("events", {})})
+    for nm in names:
+        pooled = {h: pool(per, nm, h, part="cz_split")[0] for h in (60, 120, 250)}
+        split.append({"name": nm, "pooled": pooled})
+    over_sum = {}
+    for key in OVERLAYS:
+        rows = [(R["overlay"][key], R["overlay"]["v3"]) for R in per.values() if (R.get("overlay") or {}).get(key) and R["overlay"].get("v3")]
+        if rows:
+            over_sum[key] = {"indices": len(rows), "cagr_better": sum(1 for a, b in rows if a["cagr"] > b["cagr"]),
+                             "mdd_better": sum(1 for a, b in rows if a["mdd"] > b["mdd"]),
+                             "under_water_shorter": sum(1 for a, b in rows if a["under_water_days"] < b["under_water_days"]),
+                             "changed": sum(1 for a, _ in rows if a["days_changed"]),
+                             "median_cagr_gap": round(statistics.median(a["cagr"] - b["cagr"] for a, b in rows), 2),
+                             "median_mdd_gap": round(statistics.median(a["mdd"] - b["mdd"] for a, b in rows), 2),
+                             "median_under_water_gap": statistics.median(a["under_water_days"] - b["under_water_days"] for a, b in rows)}
+    return {"pre_registered": "2026-11-20", "horizons": list(C_HORIZONS), "fear": _FEAR.get("info", {}), "conditions": conds,
+            "v3_split": split, "overlay": {"names": OVERLAY_NAMES, "summary": over_sum,
+                                           "by_index": {c: R["overlay"] for c, R in per.items() if R.get("overlay")}},
+            "expect": C_EXPECT, "params": {"fear_level": FEAR_LEVEL, "fear_rearm": FEAR_REARM, "dd_years": list(DD_YEARS),
+                                           "dd_levels": [list(x) for x in DD_LEVELS], "dd_min_prior": DD_MIN_PRIOR, "pair_days": PAIR_DAYS,
+                                           "fear_index": FEAR_INDEX}}
 
 
 def fund_backtests(items, per):
@@ -823,6 +1452,10 @@ def fund_backtests(items, per):
             continue
         nav = fm.read_json(os.path.join(fm.DATA_DIR, "history", "fund_nav", f"{code}.json"), {}) or {}
         ds, vs = nav.get("dates") or [], nav.get("nav") or []
+        adj = nav.get("adj")
+        nav_basis = "accumulated"
+        if isinstance(adj, list) and len(adj) == len(ds) and all(isinstance(x, (int, float)) and x > 0 for x in adj):
+            vs, nav_basis = adj, "reinvested"         # v1.5: dividends reinvested (fetch_funds v1.9), like the total-return indices
         if len(ds) < 750 or len(ds) != len(vs):
             continue
         held, idd = per[ic]["A"]["held"], idx_dates[ic]
@@ -835,10 +1468,105 @@ def fund_backtests(items, per):
             continue
         share = "E" if row.get("kind") == "etf" else ("C" if str(row.get("name") or "").rstrip().endswith("C") else "A")
         ok = [True] * len(ds)
-        out[code] = {"index": ic, "method": row.get("method"), "share": share,
+        out[code] = {"index": ic, "method": row.get("method"), "share": share, "nav_basis": nav_basis, "kind": row.get("kind"),
                      "v3": metrics(ds, simulate(ds, vs, changes_only(w, start), ok, start, share=share), start),
                      "always": metrics(ds, simulate(ds, vs, changes_only([1.0] * len(ds), start), ok, start, share=share), start)}
     return out
+
+
+# ====================================================================== 第三期 v1.5: the fund's own trend (§0.2d-4)
+OWN_KINDS = ("active", "enhanced")             # funds whose NAV can drift away from their index
+OWN_SIGNALS = ["S3", "状态:熊市", "趋势转为下降"] + [C_DD[(y, lv)] for y in DD_YEARS for lv, _ in DD_LEVELS]
+OWN_HORIZONS = (60, 120, 250)
+
+
+def trend_signal_days(A, dates, closes):
+    """The trend-type signals of §0.2d-4 on one series: S3, entry into 熊市, the trend turning 下降, the drawdown conditions."""
+    n = len(dates)
+    out = {"S3": [i for i in range(n) if "S3" in A["swing"][i]],
+           "状态:熊市": [i for i in range(1, n) if A["regime"][i] == "熊市" and A["regime"][i - 1] != "熊市"],
+           "趋势转为下降": [i for i in range(1, n) if A["trend"][i] == "下降" and A["trend"][i - 1] is not None and A["trend"][i - 1] != "下降"]}
+    for y in DD_YEARS:
+        for lv, ratio in DD_LEVELS:
+            out[C_DD[(y, lv)]] = drawdown_days(dates, closes, y, ratio)
+    return out
+
+
+def own_state(A, dates, closes):
+    """The fund's own technical state on its last NAV day (RSI / MACD / weekly MACD for reference only)."""
+    i = len(dates) - 1
+    peak = max(range(i + 1), key=lambda j: (closes[j], j))
+    wk, _ = weekly_macd(dates, closes)
+    last_wk = max(wk) if wk else None
+    s3 = [j for j in range(i + 1) if "S3" in A["swing"][j]]
+    ma250 = A["ma"][250][i]
+    return {"date": dates[i], "nav": round(closes[i], 4), "trend": A["trend"][i], "regime": A["regime"][i],
+            "ma250": None if ma250 is None else round(ma250, 4), "above_ma250": None if ma250 is None else closes[i] > ma250,
+            "s3_last": dates[s3[-1]] if s3 else None, "drawdown": round((closes[i] / closes[peak] - 1) * 100, 1), "peak": dates[peak],
+            "rsi14": None if A["rsi"][i] is None else round(A["rsi"][i], 1),
+            "macd_hist": None if A["hist"][i] is None else round(A["hist"][i], 4),
+            "weekly_macd": {"date": dates[last_wk], "event": wk[last_wk][0]} if last_wk is not None else None}
+
+
+def fund_trend(items, per):
+    """For every active / enhanced fund with ≥ 3 years of NAV: the trend-type signals computed on its own NAV (valuation
+    still from its index) next to the same signals of its index, both measured on the fund's NAV; pooled over active funds."""
+    fmap = fm.read_json(os.path.join(fm.DATA_DIR, "funds_map.json"), {}) or {}
+    item_of = {it["code"]: it for it in items}
+    rows_own, rows_idx, funds = {}, {}, {}
+    for code, row in sorted((fmap.get("funds") or {}).items()):
+        if not isinstance(row, dict) or row.get("kind") not in OWN_KINDS:
+            continue
+        ic = row.get("index")
+        if ic not in per or ic not in item_of or time_left() < 60:
+            continue
+        nav = fm.read_json(os.path.join(fm.DATA_DIR, "history", "fund_nav", f"{code}.json"), {}) or {}
+        ds, vs = nav.get("dates") or [], nav.get("adj") or nav.get("nav") or []
+        if len(ds) < 750 or len(ds) != len(vs):
+            continue
+        it = item_of[ic]
+        try:
+            Af = fs.analyze(ds, vs, [None] * len(ds), [o for o in it["val_obs"] if o[0] >= ds[0]], it["basis"])
+        except Exception as e:
+            log(f"  fund {code}: own trend failed ({type(e).__name__}: {e})"[:160])
+            continue
+        Ai, idd = per[ic]["A"], it["dates"]
+        own = trend_signal_days(Af, ds, vs)
+        idx_raw = trend_signal_days(Ai, idd, it["closes"])
+        idx = {k: positions(ds, [idd[i] for i in v]) for k, v in idx_raw.items()}      # the index's signal days on the fund's calendar
+        start = next((i for i in range(len(ds)) if Af["trend"][i] is not None), None)
+        if start is None:
+            continue
+        ok = [True] * len(ds)
+        base = {d: {h: baseline(vs, ok, start, d, h) for h in OWN_HORIZONS} for d in (1, -1)}
+        fund_stats = {}
+        for name in OWN_SIGNALS:
+            d = -1 if name in ("S3", "状态:熊市", "趋势转为下降") else 1
+            for src, days, sink in (("own", own[name], rows_own), ("index", idx[name], rows_idx)):
+                days = [i for i in days if i >= start]
+                rows = {h: study(vs, ds, ok, days, d, h) for h in OWN_HORIZONS}
+                sink.setdefault(name, []).append((code, d, rows, base[d]))
+                fund_stats.setdefault(name, {})[src] = {h: summarize([x for x in rows[h] if x["indep"]], d, base[d][h]) for h in OWN_HORIZONS}
+        st_i = len(idd) - 1
+        funds[code] = {"index": ic, "kind": row.get("kind"), "nav_basis": "reinvested" if nav.get("adj") else "accumulated",
+                       "own": own_state(Af, ds, vs), "index_state": {"date": idd[st_i], "trend": Ai["trend"][st_i], "regime": Ai["regime"][st_i]},
+                       "signals": fund_stats}
+    pooled = []
+    active = {c for c, f in funds.items() if f["kind"] == "active"}
+    for name in OWN_SIGNALS:
+        entry = {"name": name}
+        for src, sink in (("own", rows_own), ("index", rows_idx)):
+            res = {}
+            for h in OWN_HORIZONS:
+                rows = [(c, d, e, b[h]) for c, d, rr, b in sink.get(name, []) if c in active for e in rr[h] if e["indep"]]
+                st = pooled_stats(rows) if rows else {"n": 0}
+                res[h] = st
+            entry[src] = res
+            entry[src + "_grade"] = grade(res[60], 1.0)[0] if res[60].get("n") else "样本不足"
+        pooled.append(entry)
+    log(f"Fund trend: {len(funds)} active / enhanced funds ({len(active)} active pooled)")
+    return {"kinds": list(OWN_KINDS), "signals": OWN_SIGNALS, "horizons": list(OWN_HORIZONS), "pooled": pooled, "funds": funds,
+            "note": "valuation from the fund's index; signals from the fund's own dividend-reinvested NAV vs from the index, both measured on the NAV"}
 
 
 def main():
@@ -849,6 +1577,9 @@ def main():
     if os.environ.get("MARKET_TODAY"):
         now = datetime.fromisoformat(os.environ["MARKET_TODAY"]).replace(tzinfo=fm.BJ)
     fm.NOW = now
+    global CASH_RATE, CASH_INFO
+    CASH_RATE, CASH_INFO = load_cash()
+    load_fear()
     items, load_err = load_universe(now.date())
     log(f"Loaded {len(items)} indices ({len(load_err)} failed: {sorted(load_err)})")
     if not items:
@@ -856,6 +1587,7 @@ def main():
         sys.exit(1)
     doc, details = build(items, now.strftime("%Y-%m-%d %H:%M:%S"))
     doc["funds"] = fund_backtests(items, _PER)
+    doc["fund_trend"] = fund_trend(items, _PER)
     log(f"Fund backtests: {len(doc['funds'])} funds")
     doc["errors"].update(load_err)
     out_dir = os.path.join(fm.DATA_DIR, "evidence")
