@@ -12,8 +12,8 @@ on:
     # GitHub uses UTC (and may start a scheduled run some minutes late).
     #   08:30 UTC Mon–Fri = 16:30 Beijing: after the close (Eastmoney, CFFEX out; CSI / 申万 often later — prices filled)
     #   11:30 UTC Mon–Fri = 19:30 Beijing: CSI and 申万 usually out by now
-    #   14:30 UTC daily   = 22:30 Beijing: the main run (also refreshes fund holdings)
-    #   23:30 UTC daily   = 07:30 Beijing: second chance; catches anything published overnight (also refreshes holdings)
+    #   15:00 UTC daily   = 23:00 Beijing: the main run, the day's final signals (also checks fund holdings in report windows)
+    #   23:30 UTC daily   = 07:30 Beijing: second chance; catches anything published overnight (also checks holdings in report windows)
     - cron: '30 8 * * 1-5'
     - cron: '30 11 * * 1-5'
     - cron: '0 15 * * *'      # 23:00 Beijing every day: the day's final signals, visible before midnight
@@ -52,9 +52,13 @@ jobs:
             git commit -m "Update index valuation $(date -u +%F)" && git push; fi
 
       - name: Fetch fund holdings (codes from funds.txt)
-        # holdings change with quarterly reports: the two evening runs skip this step (fewer requests to that source)
+        # holdings change only with the fund reports: the two evening runs skip this step; the 23:00 and 07:30 runs check only in
+        # the report windows (Jan / Apr / Jul / Oct 1–25, late March, late August) and save only a new report period; the weekly
+        # workflow checks every Sunday. A manual run ("Run workflow") always checks.
         if: always() && github.event.schedule != '30 8 * * 1-5' && github.event.schedule != '30 11 * * 1-5'
         timeout-minutes: 15                # the script itself stops starting new codes after 12 minutes
+        env:
+          HOLDINGS_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: python scripts/fetch_holdings.py
 
       - name: Save the holdings data
