@@ -17,7 +17,7 @@ concurrency:
 jobs:
   evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 130                # 15 + 60 + 45 minutes of steps at most (v18_14)
     steps:
       - uses: actions/checkout@v4
 
@@ -51,7 +51,7 @@ jobs:
         run: python scripts/fetch_funds.py map
 
       - name: Compute evidence (rule comparison, event studies, grades)
-        timeout-minutes: 30                # the script itself stops starting new indices after 25 minutes
+        timeout-minutes: 45                # the script itself stops starting new indices after 40 minutes (v1.5.2; was 25)
         run: python scripts/fetch_evidence.py
 
       - name: Save the evidence
