@@ -30,7 +30,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 62                 # 5 + 15 + 15 + 12 + 6 minutes of steps at most
+    timeout-minutes: 68                 # 5 + 15 + 15 + 18 + 6 minutes of steps at most
     steps:
       - uses: actions/checkout@v4
 
@@ -82,7 +82,7 @@ jobs:
 
       - name: Compute signals (states and plain-language signals)
         if: always()
-        timeout-minutes: 12                # the script itself stops starting new indices after 8 minutes
+        timeout-minutes: 18                # the script itself stops starting new indices after 14 minutes (v1.7; was 8)
         run: python scripts/fetch_signals.py
 
       - name: Save the signals
