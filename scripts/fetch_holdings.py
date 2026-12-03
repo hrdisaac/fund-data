@@ -10,6 +10,12 @@ funds.txt: one code per line (or comma/space separated); '#' starts a comment.
            The fund viewer's "⚙ 估值数据源" dialog shows the exact list to paste here.
 
 Local test without network:  python fetch_holdings.py --from-dir samples/   (samples/<code>.txt = raw page bodies)
+
+When (v2, 2026-12): holdings change only with the fund reports, so
+  - the daily workflow checks only in the disclosure windows (quarterly reports in Jan / Apr / Jul / Oct 1–25, the annual
+    report in late March, the half-year report in late August) and writes the file only when a fund's report period changes;
+  - the weekly workflow (HOLDINGS_MODE=weekly) checks every fund every Sunday and always stamps the file, which keeps the
+    app's \"older than 10 days\" warning meaningful; a manual run (HOLDINGS_FORCE=1) checks like the weekly one.
 """
 import concurrent.futures
 import html.parser
@@ -34,6 +40,17 @@ WORKERS = 2                    # two codes at a time
 REQUEST_TIMEOUT = 15           # seconds per request
 TIME_BUDGET = float(os.environ.get("HOLDINGS_TIME_BUDGET", 12 * 60))   # stop starting new codes after this
 MAX_CONSECUTIVE_FAILURES = 8   # source seems to be refusing us: stop and keep previous answers
+HOLDINGS_VERSION = "v2"
+
+
+def in_disclosure_window(d):
+    """Days on which new fund reports come out: quarterly reports within 15 working days after the quarter (Jan / Apr / Jul /
+    Oct 1–25), the annual report by 31 March (from the 20th), the half-year report by 31 August (from the 20th)."""
+    return (d.month in (1, 4, 7, 10) and d.day <= 25) or (d.month in (3, 8) and d.day >= 20)
+
+
+def same_report(a, b):
+    return isinstance(a, dict) and isinstance(b, dict) and all(a.get(k) == b.get(k) for k in ("report_date", "period", "stocks"))
 
 
 def log(msg):
@@ -197,7 +214,15 @@ def fetch_holdings(code, loader):
 
 
 def main():
+    log(f"fetch_holdings.py {HOLDINGS_VERSION}")
     sample_dir = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--from-dir" else None
+    now_dt = datetime.now(BJ)
+    if os.environ.get("HOLDINGS_TODAY"):                   # tests
+        now_dt = datetime.fromisoformat(os.environ["HOLDINGS_TODAY"]).replace(tzinfo=BJ)
+    weekly = os.environ.get("HOLDINGS_MODE") == "weekly" or os.environ.get("HOLDINGS_FORCE") == "1"
+    if not weekly and not sample_dir and not in_disclosure_window(now_dt.date()):
+        log(f"{now_dt.date()} is outside the report disclosure windows: nothing checked today (the Sunday run checks every fund).")
+        return
     codes = read_codes(FUNDS_FILE if not sample_dir else os.path.join(sample_dir, "funds.txt"))
     if not codes:
         log("funds.txt has no fund codes; nothing to do (the fund viewer's data-source dialog shows the list to paste).")
@@ -218,7 +243,7 @@ def main():
         pass
 
     funds, errors = {}, {}
-    now = datetime.now(BJ).strftime("%Y-%m-%d %H:%M:%S")
+    now = now_dt.strftime("%Y-%m-%d %H:%M:%S")
     started = time.monotonic()
     state = {"consecutive": 0, "stop": None}
 
@@ -245,9 +270,12 @@ def main():
         for code, h, err in pool.map(work, codes):
             if h is not None:
                 total = sum(s[3] for s in h["stocks"])
-                funds[code] = {"report_date": h["report_date"], "period": h["period"], "stocks": h["stocks"],
-                               "full": len(h["stocks"]) > 10, "coverage": round(total, 2), "fetched_at": now}
-                log(f"{code}: {len(h['stocks'])} stocks ({total:.1f}% of NAV), {h['period'] or 'no period'}, as of {h['report_date'] or '--'}")
+                row = {"report_date": h["report_date"], "period": h["period"], "stocks": h["stocks"],
+                       "full": len(h["stocks"]) > 10, "coverage": round(total, 2), "fetched_at": now}
+                same = same_report(row, previous.get(code))
+                funds[code] = previous[code] if same else row          # unchanged report: keep the row as it was
+                log(f"{code}: {len(h['stocks'])} stocks ({total:.1f}% of NAV), {h['period'] or 'no period'}, as of {h['report_date'] or '--'}"
+                    + ("" if same else ("  ← new report" if code in previous else "  ← new fund")))
             else:
                 errors[code] = err
                 log(f"{code}: {'SKIPPED' if err == state['stop'] else 'FAILED'} {err}"
@@ -260,6 +288,12 @@ def main():
         log("Every fetch failed; keeping the previous file.")
         sys.exit(1)
 
+    changed = sorted(c for c in funds if not same_report(funds[c], previous.get(c))) + sorted(set(previous) - set(funds))
+    if not weekly and not changed:
+        log("No fund has a new report period: data/holdings.json left unchanged.")
+        return
+    log(f"{len(changed)} funds with a new report period or added / removed" + (f": {', '.join(changed[:20])}" if changed else "")
+        + ("; weekly check: file stamped" if weekly else ""))
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     out = {"schema": 1, "source": "天天基金 基金持仓明细（个人使用）", "fetched_at_beijing": now,
            "count": len(funds), "funds": funds, "errors": errors}
