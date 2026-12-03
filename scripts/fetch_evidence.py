@@ -29,8 +29,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402
 
-EVIDENCE_VERSION = "v1.5.1"
-TIME_BUDGET = float(os.environ.get("EVIDENCE_TIME_BUDGET", 25 * 60))
+EVIDENCE_VERSION = "v1.5.2"
+# v1.5.2: 40 minutes (was 25; on 2026-12-03 slow sources used 20 of them before the first index was computed)
+TIME_BUDGET = float(os.environ.get("EVIDENCE_TIME_BUDGET", 40 * 60))
+MAX_MISSING = 5                               # v1.5.2: more pooled indices missing than last week → last week's evidence kept
+FUND_ONLY_LOAD_SHARE = 0.4                    # fund-only indices are loaded only while ≥ 60 % of the budget is left
 STARTED = time.monotonic()
 
 # ---- costs (§8.11; cash yield 1.0 % per the user on 2026-11-19)
@@ -920,6 +923,7 @@ def pool_by_date(per, name, h, part="cz_long"):
 
 
 _A_CAL = []                                    # the A-share trading calendar of the run (for date pooling)
+_TIME_SKIPPED = []                             # v1.5.2: pooled indices not computed for lack of time in this run
 
 
 def fs_days_between(a, b):
@@ -1187,6 +1191,10 @@ def load_universe(today):
         code = str(d.get("code") or "")
         if code in have or code.startswith("801"):
             continue
+        if time_left() < TIME_BUDGET * (1 - FUND_ONLY_LOAD_SHARE):          # v1.5.2: the pooled indices need the time more
+            errors[code] = "not loaded (time: fund-only indices come last)"
+            log(f"  {code}: not loaded (more than {FUND_ONLY_LOAD_SHARE:.0%} of the time budget used by loading)")
+            continue
         have.add(code)
         try:
             if d.get("source") == "em":
@@ -1226,9 +1234,13 @@ def build(items, today_text):
     per, details, crash_rows, fib_pool, errors = {}, {}, [], {r: [] for r in FIB_RATIOS + FIB_CONTROL}, {}
     fund_per = {}                                  # v1.5: indices only funds need (not pooled)
     _PER.clear()
+    _TIME_SKIPPED.clear()
     for it in sorted(items, key=lambda x: bool(x.get("fund_only"))):       # the pooled universe first, then the fund-only indices
         if time_left() < 60:
             errors[it["code"]] = "time budget used up"
+            if not it.get("fund_only"):
+                _TIME_SKIPPED.append(it["code"])
+            log(f"  {it['code']}: skipped (time budget used up)")
             continue
         try:
             R = evaluate(it, a_dates, light=bool(it.get("fund_only")) and not it.get("tr"))
@@ -1585,7 +1597,8 @@ def main():
     CASH_RATE, CASH_INFO = load_cash()
     load_fear()
     items, load_err = load_universe(now.date())
-    log(f"Loaded {len(items)} indices ({len(load_err)} failed: {sorted(load_err)})")
+    log(f"Loaded {len(items)} indices ({len(load_err)} failed: {sorted(load_err)}) in {time.monotonic() - STARTED:.0f}s"
+        + "".join(f"\n  {c}: {m}" for c, m in sorted(load_err.items())))
     if not items:
         log("Nothing loaded; previous files kept.")
         sys.exit(1)
@@ -1594,6 +1607,20 @@ def main():
     doc["fund_trend"] = fund_trend(items, _PER)
     log(f"Fund backtests: {len(doc['funds'])} funds")
     doc["errors"].update(load_err)
+    log(f"Computed in {time.monotonic() - STARTED:.0f}s")
+    # v1.5.2: an incomplete week must not replace a complete one
+    prev = fm.read_json(os.path.join(fm.DATA_DIR, "evidence.json"), {}) or {}
+    prev_codes = {i.get("code") for i in prev.get("indices", []) if isinstance(i, dict)}
+    missing = sorted(prev_codes - {i["code"] for i in doc["indices"]})
+    if prev_codes and (_TIME_SKIPPED or len(missing) > MAX_MISSING):
+        log(f"Incomplete run: {len(doc['indices'])} of last week's {len(prev_codes)} indices computed"
+            + (f"; out of time before {', '.join(_TIME_SKIPPED[:12])}{' …' if len(_TIME_SKIPPED) > 12 else ''}" if _TIME_SKIPPED else "")
+            + (f"; missing {', '.join(missing[:12])}{' …' if len(missing) > 12 else ''}" if missing else "")
+            + f" — evidence.json of {prev.get('generated_beijing', '--')} kept, nothing written.")
+        log_v15(doc)
+        return
+    if missing:
+        log(f"Missing this week (sources failed; the other indices are published): {', '.join(missing)}")
     out_dir = os.path.join(fm.DATA_DIR, "evidence")
     written = sum(1 for c, d in details.items() if fm.write_if_changed(os.path.join(out_dir, f"{c}.json"), d, ignore=()))
     saved = fm.write_if_changed(os.path.join(fm.DATA_DIR, "evidence.json"), doc, ignore=("generated_beijing",))
