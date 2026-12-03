@@ -59,9 +59,10 @@ BJ = timezone(timedelta(hours=8))
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-RELAY_VERSION = "v15.4"               # printed first in the log, so the Actions log shows which script ran
+RELAY_VERSION = "v15.5"               # printed first in the log, so the Actions log shows which script ran
 ERP_INDEX = "000906"                 # 中证800 (the default, published as "erp")
-ERP_OTHERS = [("000300", "沪深300"), ("000905", "中证500"), ("000852", "中证1000"), ("000985", "中证全指")]
+# v15.5 (§0.2c-2): 万得全A has no free source (probe 17); 中证全指 covers all A shares, so it is labelled that way
+ERP_OTHERS = [("000300", "沪深300"), ("000905", "中证500"), ("000852", "中证1000"), ("000985", "中证全指（全A）")]
 ERP_HISTORY_YEARS = 20               # requested history for ERP indices (CSI returns what it has)
 ERP_MIN_WINDOW_YEARS = 3             # a past day gets a temperature only with ≥3 years of history before it
 FWD_DAYS = 365                       # "then one year": first trading day ≥ 365 calendar days later
@@ -1091,6 +1092,17 @@ def fg_block(comps, trade_dates, closes, sources, bond_tail=()):
             daily.append((d, sum(got) / len(got), len(got)))
     if not daily:
         raise RuntimeError("not enough history for any component yet")
+    # v15.5: every day with ≥ 2 component scores (components added over time), for the composite-condition tests of the weekly
+    # evidence (§0.7); the published score above is unchanged (it needs all but one component)
+    daily_all = []
+    for d in trade_dates:
+        got = []
+        for k in keys:
+            i = bisect.bisect_right(sd[k], d) - 1
+            if i >= 0 and (d_of(d) - d_of(sd[k][i])).days <= 7:
+                got.append(scores[k][sd[k][i]])
+        if len(got) >= 2:
+            daily_all.append([d, round(sum(got) / len(got), 2), len(got)])
     d, score, n = daily[-1]
     comp_out = []
     for k in keys:
@@ -1116,11 +1128,30 @@ def fg_block(comps, trade_dates, closes, sources, bond_tail=()):
             "bond": [[int(x[0].replace("-", "")), x[1]] for x in bond_tail],
             # each component's latest value/score: the app uses these for anything it cannot recompute live
             "last": {c["key"]: {"value": c["value"], "score": c["score"], "date": c["date"]} for c in comp_out if c["score"] is not None}}
-    return {"date": d, "score": round(score, 1), "band": fg_band(score), "included": n, "components": comp_out, "live": live,
+    return {"_daily": {"keys": keys, "rows": daily_all},
+            "date": d, "score": round(score, 1), "band": fg_band(score), "included": n, "components": comp_out, "live": live,
             "window_days": FG_WINDOW, "min_days": FG_MIN,
             "ago": {"d1": ago(1), "w1": ago(5), "m1": ago(21), "y1": ago(250)},
             "series": [[int(x[0].replace("-", "")), round(x[1], 1), close_on(x[0])]
                        for x in weekly([x for x in daily if x[0] > since], key=lambda x: x[0])]}
+
+
+FG_DAILY_FILE = "fear_greed_daily.json"
+
+
+def save_fg_daily(daily, today):
+    """data/history/fear_greed_daily.json: [date, score from the components available that day, how many] for the weekly
+    evidence. Written on Saturdays and Sundays only (and when missing), so the repository gets one version a week, not one a day."""
+    path = os.path.join(DATA_DIR, "history", FG_DAILY_FILE)
+    if today.weekday() < 5 and os.path.exists(path):
+        return False
+    rows = daily["rows"]
+    doc = {"note": "score = average of the component percentiles available that day (≥ 2); n = how many; k = all components",
+           "keys": daily["keys"], "k": len(daily["keys"]), "rows": rows}
+    saved = write_if_changed(path, doc, ignore=())
+    if saved:
+        log(f"  fear & greed daily history: {len(rows)} days {rows[0][0] if rows else '--'}…{rows[-1][0] if rows else '--'} saved")
+    return saved
 
 
 def run_fear_greed(today):
@@ -1185,6 +1216,7 @@ def run_fear_greed(today):
     for k, v in comps.items():
         log(f"  component {k}: {len(v)} days, latest {v[-1][0] if v else '--'} = {v[-1][1]:.3f}" if v else f"  component {k}: empty")
     b = fg_block(comps, sorted(close300), close300, sources, sorted(bond.items())[-21:])  # bond closes for the app's 20-day return
+    save_fg_daily(b.pop("_daily"), today)
     if if_rows:
         last = max(if_rows)
         c = if_rows[last]
