@@ -1,103 +1,151 @@
 #!/usr/bin/env python3
 """
-Probe 17 (read-only): 万得全A / 全A PE median, CSI total-return indices, historical short-term rates.
-Paste into scripts/probe_sources.py, run "Probe data sources", paste the whole log back.
+Probe 18 (read-only, 2026-12-03): the US 10-year Treasury yield for the 恒生指数 股债性价比.
+On 2026-12-03 the Treasury's current-year CSV (…/daily-treasury-rates.csv/2026/all…) answered HTTP 404 twice; the relay now
+runs on the saved yields (up to 2026-11-30), which are too old after about 2026-12-10. This probe tries other addresses and
+compares every source with the yields already saved in data/history/ust10.json. It writes nothing.
+Put it at scripts/probe_sources.py, run "Probe data sources" in the Actions tab, paste the whole log back.
 """
 import json
 import re
 import time
-import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
 BJ = timezone(timedelta(hours=8))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-END = datetime.now(BJ).strftime("%Y%m%d")
+NOW = datetime.now(BJ)
+Y, M = NOW.year, NOW.month
+PREV_M = (NOW.replace(day=1) - timedelta(days=1)).strftime("%Y%m")
+TRE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates"
 
 
-def get(url, ref, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": ref, "Accept": "*/*"})
+def get(url, ref="https://home.treasury.gov/", timeout=40, accept="*/*"):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": ref, "Accept": accept})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+        return r.status, r.read().decode("utf-8", "replace")
 
 
-def safe(label, fn):
+def saved():
     try:
-        fn()
+        return (json.load(open("data/history/ust10.json", encoding="utf-8")).get("rows")) or {}
+    except Exception as e:
+        print(f"(no saved yields to compare with: {type(e).__name__})")
+        return {}
+
+
+SAVED = saved()
+
+
+def report(label, rows):
+    """rows {YYYY-MM-DD: 10-year yield in %}"""
+    if not rows:
+        print(f"  {label}: ⚠️ answered, but no 10-year values found")
+        return
+    ds = sorted(rows)
+    common = [d for d in ds if d in SAVED]
+    diff = max((abs(rows[d] - SAVED[d]) for d in common), default=None)
+    print(f"  {label}: ✅ {len(ds)} days {ds[0]}…{ds[-1]}, last {rows[ds[-1]]}%"
+          + (f"; vs saved: {len(common)} common days, largest difference {diff:.3f} points" if common else "; no day in common with the saved yields"))
+
+
+def treasury_csv(text):
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines or "10 Yr" not in lines[0]:
+        return {}
+    head = [h.strip().strip('"') for h in lines[0].split(",")]
+    k = head.index("10 Yr")
+    out = {}
+    for l in lines[1:]:
+        p = [x.strip().strip('"') for x in l.split(",")]
+        m = re.fullmatch(r"(\d\d)/(\d\d)/(\d{4})", p[0]) if p else None
+        if m and len(p) > k and p[k] not in ("", "N/A"):
+            out[f"{m.group(3)}-{m.group(1)}-{m.group(2)}"] = float(p[k])
+    return out
+
+
+def try_csv(label, url):
+    try:
+        st, text = get(url, accept="text/csv")
+        print(f"  {label}: HTTP {st}, {len(text)} bytes; first line: {text.splitlines()[0][:90] if text else '--'}")
+        report(label, treasury_csv(text))
+    except urllib.error.HTTPError as e:
+        print(f"  {label}: ❌ HTTP {e.code} {e.reason}")
     except Exception as e:
         print(f"  {label}: ❌ {type(e).__name__}: {str(e)[:140]}")
-    time.sleep(0.6)
-
-
-def csi(code):
-    j = json.loads(get(f"https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode={code}&startDate=20000101&endDate={END}", "https://www.csindex.com.cn/", 40))
-    return j.get("data") or []
+    time.sleep(1)
 
 
 def main():
-    print(f"Probe 17 at {datetime.now(BJ).strftime('%Y-%m-%d %H:%M')} Beijing\n")
-    print("=" * 100 + "\nA) 万得全A (881001): search, prices, quote PE; 全A PE median candidates")
-    qids = []
-    for q in ("万得全A", "881001", "万得全A指数"):
-        def run(q=q):
-            j = json.loads(get("https://searchapi.eastmoney.com/api/suggest/get?input=" + urllib.parse.quote(q)
-                               + "&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=10", "https://www.eastmoney.com/"))
-            rows = [(r.get("Code"), r.get("Name"), r.get("QuoteID"), r.get("SecurityTypeName")) for r in ((j.get("QuotationCodeTable") or {}).get("Data") or [])]
-            print(f"  search {q}: {rows[:6]}")
-            qids.extend(r[2] for r in rows if r[3] == "指数" and r[2])
-        safe(q, run)
-    for qid in list(dict.fromkeys(qids + ["2.881001", "1.881001", "0.881001", "90.881001"]))[:6]:
-        def run(qid=qid):
-            j = json.loads(get(f"https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={qid}&ut=bd1d9ddb04089700cf9c27f6f7426281"
-                               "&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=1&beg=19900101&end=20500101&lmt=10000", "https://quote.eastmoney.com/", 40))
-            k = ((j.get("data") or {}).get("klines")) or []
-            q = json.loads(get(f"https://push2.eastmoney.com/api/qt/stock/get?secid={qid}&ut=bd1d9ddb04089700cf9c27f6f7426281&fields=f43,f57,f58,f9,f23,f115,f162,f167",
-                               "https://quote.eastmoney.com/"))
-            print(f"  {qid}: {len(k)} bars {k[0] if k else '-'} … {k[-1] if k else '-'}; quote {q.get('data')}")
-        safe(qid, run)
-    for url, ref in (("https://legulegu.com/stockdata/a-ttm-lyr", "https://legulegu.com/"),
-                     ("https://legulegu.com/api/stock-data/market-ttm-lyr?marketId=5", "https://legulegu.com/stockdata/a-ttm-lyr"),
-                     ("https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000985&startDate=20260101&endDate=" + END, "https://www.csindex.com.cn/")):
-        def run(url=url, ref=ref):
-            t = get(url, ref, 40)
-            print(f"  {url[:70]}: {len(t)} bytes; starts {t[:200]!r}")
-        safe(url[:40], run)
-
-    print("=" * 100 + "\nB) CSI total-return indices (vs the price index: the ratio should grow by the dividend yield)")
-    for tr, px in (("H00300", "000300"), ("H00905", "000905"), ("H00852", "000852"), ("H00985", "000985"), ("H00016", "000016"),
-                   ("H00922", "000922"), ("H00906", "000906"), ("H00932", "000932")):
-        def run(tr=tr, px=px):
-            a, b = csi(tr), csi(px)
-            if not a:
-                print(f"  {tr}: no rows")
-                return
-            pm = {x["tradeDate"]: float(x["close"]) for x in b if x.get("close")}
-            both = [(x["tradeDate"], float(x["close"]) / pm[x["tradeDate"]]) for x in a if x.get("close") and x["tradeDate"] in pm]
-            yrs = (len(both) / 243) if both else 0
-            grow = (both[-1][1] / both[0][1]) ** (1 / yrs) - 1 if yrs > 1 else None
-            print(f"  {tr} ({a[-1].get('indexNameCn')}): {len(a)} rows {a[0]['tradeDate']}…{a[-1]['tradeDate']}; vs {px}: total / price "
-                  f"{both[0][1]:.3f} → {both[-1][1]:.3f}" + (f", +{grow * 100:.2f}%/yr (≈ dividend yield)" if grow is not None else ""))
-        safe(tr, run)
-
-    print("=" * 100 + "\nC) historical short-term rates")
-    def yeb():
-        t = get(f"https://fund.eastmoney.com/pingzhongdata/000198.js?v={int(time.time())}", "https://fund.eastmoney.com/", 40)
-        for var in ("Data_sevenDaysYearIncome", "Data_millionCopiesIncome"):
-            m = re.search(var + r"\s*=\s*(\[.*?\]);", t, re.S)
-            arr = json.loads(m.group(1)) if m else []
-            if arr:
-                f = lambda x: (datetime.fromtimestamp(x[0] / 1000, BJ).date().isoformat(), x[1])
-                print(f"  余额宝 000198 {var}: {len(arr)} points {f(arr[0])} … {f(arr[-1])}")
-            else:
-                print(f"  余额宝 000198 {var}: not found")
-    safe("余额宝", yeb)
-    for url in ("https://www.chinamoney.com.cn/ags/ms/cm-u-bk-shibor/ShiborHis?lang=cn&startDate=2025-11-01&endDate=2025-11-20",
-                "https://www.shibor.org/ags/ms/cm-u-bk-shibor/ShiborHis?lang=cn&startDate=2025-11-01&endDate=2025-11-20"):
-        def run(url=url):
-            t = get(url, "https://www.chinamoney.com.cn/", 30)
-            print(f"  {url[8:60]}: {len(t)} bytes; starts {t[:220]!r}")
-        safe(url[8:40], run)
-    print("=" * 100 + "\nProbe 17 done. Please paste this whole log into the chat.")
+    print(f"Probe 18 at {NOW.strftime('%Y-%m-%d %H:%M')} Beijing; saved yields: {len(SAVED)} days, last {max(SAVED) if SAVED else '--'}\n")
+    print("1) Treasury CSV, the address the relay uses (one file per year)")
+    for y in (Y, Y - 1):
+        try_csv(f"year {y}", f"{TRE}/daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
+    print("\n2) Treasury CSV by month (the site's other filter)")
+    for ym in (f"{Y}{M:02d}", PREV_M):
+        try_csv(f"month {ym}", f"{TRE}/daily-treasury-rates.csv/all/{ym}?type=daily_treasury_yield_curve&field_tdr_date_value_month={ym}&page&_format=csv")
+    try_csv("all years in one file", f"{TRE}/daily-treasury-rates.csv/all/all?type=daily_treasury_yield_curve&field_tdr_date_value=all&page&_format=csv")
+    print("\n3) Treasury XML feed")
+    for q in (f"field_tdr_date_value={Y}", f"field_tdr_date_value_month={Y}{M:02d}"):
+        label = "XML " + q.split("=")[1]
+        try:
+            st, text = get(f"{TRE}/pages/xml?data=daily_treasury_yield_curve&{q}", accept="application/xml")
+            rows = {}
+            for e in re.findall(r"<m:properties>(.*?)</m:properties>", text, re.S):
+                d = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d\d-\d\d)", e)
+                v = re.search(r"<d:BC_10YEAR[^>]*>([\d.]+)<", e)
+                if d and v:
+                    rows[d.group(1)] = float(v.group(1))
+            print(f"  {label}: HTTP {st}, {len(text)} bytes")
+            report(label, rows)
+        except urllib.error.HTTPError as e:
+            print(f"  {label}: ❌ HTTP {e.code} {e.reason}")
+        except Exception as e:
+            print(f"  {label}: ❌ {type(e).__name__}: {str(e)[:140]}")
+        time.sleep(1)
+    print("\n4) FRED (St. Louis Fed) series DGS10")
+    for label, url in (("FRED fredgraph.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"),
+                       ("FRED fredgraph.csv since 2016", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd=2016-01-01")):
+        try:
+            st, text = get(url, ref="https://fred.stlouisfed.org/", accept="text/csv")
+            lines = text.splitlines()
+            rows = {}
+            for l in lines[1:]:
+                p = l.split(",")
+                if len(p) == 2 and re.fullmatch(r"\d{4}-\d\d-\d\d", p[0]) and re.fullmatch(r"[\d.]+", p[1]):
+                    rows[p[0]] = float(p[1])
+            print(f"  {label}: HTTP {st}, {len(text)} bytes; header {lines[0][:60] if lines else '--'}")
+            report(label, rows)
+        except urllib.error.HTTPError as e:
+            print(f"  {label}: ❌ HTTP {e.code} {e.reason}")
+        except Exception as e:
+            print(f"  {label}: ❌ {type(e).__name__}: {str(e)[:140]}")
+        time.sleep(1)
+    print("\n5) Eastmoney daily bars (codes not verified; any of them may be wrong)")
+    for sid in ("171.US10Y", "171.US10YT", "100.US10Y"):
+        try:
+            st, text = get(f"https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={sid}&ut=bd1d9ddb04089700cf9c27f6f7426281"
+                           "&fields1=f1,f2,f3&fields2=f51,f52,f53&klt=101&fqt=0&beg=20160101&end=20500101&lmt=4000",
+                           ref="https://quote.eastmoney.com/")
+            j = json.loads(text)
+            d = j.get("data") or {}
+            kl = d.get("klines") or []
+            rows = {}
+            for line in kl:
+                p = str(line).split(",")
+                if len(p) >= 3 and re.fullmatch(r"\d{4}-\d\d-\d\d", p[0]):
+                    try:
+                        rows[p[0]] = float(p[2])
+                    except ValueError:
+                        pass
+            print(f"  Eastmoney {sid}: HTTP {st}, name {d.get('name')!r}, {len(kl)} bars")
+            if rows:
+                report(f"Eastmoney {sid}", rows)
+        except Exception as e:
+            print(f"  Eastmoney {sid}: ❌ {type(e).__name__}: {str(e)[:140]}")
+        time.sleep(1)
+    print("\n" + "=" * 100 + "\nProbe 18 done. Please paste this whole log into the chat.")
 
 
 if __name__ == "__main__":
