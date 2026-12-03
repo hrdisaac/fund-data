@@ -27,9 +27,10 @@ from datetime import date, datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm                                   # noqa: E402  (shared helpers: HTTP, 申万 history, JSON files)
 
-SIGNALS_VERSION = "v1.6"
+SIGNALS_VERSION = "v1.7"
 RULES = "第一期定稿（2026-11-18：v3 分档时机、按波动缩放、行业估值依据）"
-TIME_BUDGET = float(os.environ.get("SIGNALS_TIME_BUDGET", 8 * 60))
+# v1.7: 14 minutes (was 8): with ~27 indices for the funds the old limit was used up before the Hong Kong indices
+TIME_BUDGET = float(os.environ.get("SIGNALS_TIME_BUDGET", 14 * 60))
 STARTED = time.monotonic()
 CSI_START = "20010101"          # CSI adds a phantom row dated at startDate: 1 January is never a trading day → dropped
 EM_KLINE = ("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={secid}&ut=bd1d9ddb04089700cf9c27f6f7426281"
@@ -1029,6 +1030,14 @@ def main():
                 entries.append({**old, "stale": True})
             return None
 
+    def skipped(code):
+        """v1.7: out of time — say so in the log and keep the last result (it used to vanish from signals.json)."""
+        errors[code] = "time budget used up"
+        old = prev_by_code.get(code)
+        if old:
+            entries.append({**old, "stale": True})
+        log(f"  {code}: skipped (time budget used up)" + ("; last result kept" if old else "; no earlier result"))
+
     extra = [c for c in fm.read_index_codes(fm.INDICES_FILE) if c not in {b[0] for b in BROAD}][:MAX_EXTRA]
     # 第三期: indices that the user's passive funds track (data/funds_map.json, written weekly by fetch_funds.py map)
     fmap = fm.read_json(os.path.join(fm.DATA_DIR, "funds_map.json"), {}) or {}
@@ -1044,9 +1053,35 @@ def main():
                 em_extra.append((code, str(d.get("name") or code)[:20], d["qid"]))
         elif re.fullmatch(r"[0-9A-Z]{6}", code):
             extra.append(code)
-    for code, name, psrc, vsrc in BROAD + [(c, "", "csi", "csi") for c in extra]:
+    # v1.7: the core indices first (broad, then Hong Kong), the extra and fund indices after them
+    def run_hk():
+        for code, name, secids, dj, basis in HK:             # 港股: Eastmoney prices (HK trading days), 蛋卷 weekly PE / PB
+            if time_left() < 30:
+                skipped(code)
+                continue
+
+            def job(code=code, name=name, secids=secids, dj=dj, basis=basis):
+                last = None
+                for sid in secids:
+                    try:
+                        ds, cl, am = fetch_em(sid)
+                        break
+                    except Exception as e:
+                        last = e
+                else:
+                    raise RuntimeError(f"Eastmoney K-line not available ({', '.join(secids)}): {last}")
+                vo = fetch_danjuan(dj)
+                return build_entry(code, name, "港股", f"东方财富日 K（{sid}，港股交易日）", ds, cl, am, vo, basis,
+                                   "蛋卷 PE / PB（周度）" + ("，以 PE 为主" if basis == "pe" else ""))
+            finish(code, "港股", job)
+            fm.pause()
+
+    csi_list = BROAD + [(c, "", "csi", "csi") for c in extra]
+    for k, (code, name, psrc, vsrc) in enumerate(csi_list):
+        if k == len(BROAD):
+            run_hk()
         if time_left() < 30:
-            errors[code] = "time budget used up"
+            skipped(code)
             continue
         group = "宽基" if any(code == b[0] for b in BROAD) else "自选"
 
@@ -1065,36 +1100,17 @@ def main():
         finish(code, group, job)
         fm.pause()
 
+    if len(csi_list) <= len(BROAD):
+        run_hk()
     for code, name, qid in em_extra:                         # price only: trend and regime, no valuation → 不给建议
         if time_left() < 30:
-            errors[code] = "time budget used up"
+            skipped(code)
             continue
 
         def job(code=code, name=name, qid=qid):
             ds, cl, am = fetch_em(qid)
             return build_entry(code, name, "自选", f"东方财富日 K（{qid}，只有价格，没有估值）", ds, cl, am, [], "pe_only", "无估值数据")
         finish(code, "自选", job)
-        fm.pause()
-
-    for code, name, secids, dj, basis in HK:                 # 港股: Eastmoney prices (HK trading days), 蛋卷 weekly PE / PB
-        if time_left() < 30:
-            errors[code] = "time budget used up"
-            continue
-
-        def job(code=code, name=name, secids=secids, dj=dj, basis=basis):
-            last = None
-            for sid in secids:
-                try:
-                    ds, cl, am = fetch_em(sid)
-                    break
-                except Exception as e:
-                    last = e
-            else:
-                raise RuntimeError(f"Eastmoney K-line not available ({', '.join(secids)}): {last}")
-            vo = fetch_danjuan(dj)
-            return build_entry(code, name, "港股", f"东方财富日 K（{sid}，港股交易日）", ds, cl, am, vo, basis,
-                               "蛋卷 PE / PB（周度）" + ("，以 PE 为主" if basis == "pe" else ""))
-        finish(code, "港股", job)
         fm.pause()
 
     sw, waiting = load_sw()
@@ -1131,6 +1147,9 @@ def main():
                       "overheat": [OVERHEAT_ON, OVERHEAT_OFF], "step": STEP, "act_min": ACT_MIN, "same_dir_gap": SAME_DIR_GAP},
            "indices": entries}
     saved = fm.write_if_changed(out_path, doc)
+    if errors:
+        log("Not computed this run: " + "; ".join(f"{c} ({m})" for c, m in errors.items())
+            + (f" — {sum(1 for e in entries if e.get('stale'))} shown with their last result" if any(e.get('stale') for e in entries) else ""))
     log(f"Signals: {len(entries)} indices ({len(errors)} failed), date {newest} (days {dict(sorted(by_date.items()))}), levels {counts}; "
         f"signals.json {'saved' if saved else 'unchanged'}, {written} detail files written; took {time.monotonic() - STARTED:.0f}s")
 
