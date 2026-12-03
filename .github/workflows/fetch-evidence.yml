@@ -33,9 +33,17 @@ jobs:
           path: |
             data/history/fund_nav
             data/history/sw_members.json
+            data/history/yuebao.json
           key: fund-intermediate-${{ github.run_id }}
           restore-keys: |
             fund-intermediate-
+
+      - name: Check fund holdings (weekly; daily only in report windows)
+        timeout-minutes: 15                # the script itself stops starting new codes after 12 minutes
+        continue-on-error: true            # the map below still runs with the previous holdings
+        env:
+          HOLDINGS_MODE: weekly
+        run: python scripts/fetch_holdings.py
 
       - name: "Map each fund to an index (第三期: tracked index, R², holdings look-through, NAV history)"
         timeout-minutes: 60                # a full first run takes ≈ 25–30 min; the script stops starting new funds after 50 min and saves
@@ -53,6 +61,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # stop tracking the intermediate files once (they stay on disk for the cache)
           git rm -r -q --cached --ignore-unmatch data/history/fund_nav data/history/sw_members.json
-          for f in data/evidence.json data/evidence data/funds_map.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in data/evidence.json data/evidence data/funds_map.json data/holdings.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "No evidence changes to save."; else
             git commit -m "Update evidence $(date -u +%F)" && git pull --rebase --quiet && git push; fi
