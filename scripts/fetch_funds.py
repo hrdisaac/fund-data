@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402  (the monitor's own lists: indices already there need no add)
 
-FUNDS_VERSION = "v1.9"
+FUNDS_VERSION = "v1.9.1"
 ALL_FUNDS_URL = "https://fund.eastmoney.com/js/fundcode_search.js"
 THS_LOOKUP = "https://fund.10jqka.com.cn/data/client/myfund/{codes}"
 THS_HEADERS = {"Referer": "https://fund.10jqka.com.cn/"}
@@ -427,6 +427,13 @@ def build_map(today):
     allf = {c: (n, t) for c, n, t in load_all_funds()}
     sig = fm.read_json(os.path.join(fm.DATA_DIR, "signals.json"), {}) or {}
     monitored = {e["code"]: e.get("name", e["code"]) for e in sig.get("indices", []) if isinstance(e, dict) and e.get("code")}
+    # v1.9.1: the broad and Hong Kong indices are always monitored. If one is missing from today's signals.json (it failed or
+    # ran out of time that day), it still counts — funds tracking 恒生指数 had been mapped to another index by their R²
+    gap = [(c, n) for c, n, *_ in fs.BROAD + fs.HK if c not in monitored]
+    for c, n in gap:
+        monitored[c] = n
+    if gap:
+        log("Core indices missing from signals.json today, counted as monitored: " + ", ".join(c for c, _ in gap))
     names = {v: k for k, v in monitored.items()}
     SW_NAMES.update({v: k for k, v in monitored.items() if k.startswith("801")})
     closes = {}
