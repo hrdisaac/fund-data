@@ -59,7 +59,7 @@ BJ = timezone(timedelta(hours=8))
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-RELAY_VERSION = "v15.6"               # printed first in the log, so the Actions log shows which script ran
+RELAY_VERSION = "v15.7"               # printed first in the log, so the Actions log shows which script ran
 ERP_INDEX = "000906"                 # 中证800 (the default, published as "erp")
 # v15.5 (§0.2c-2): 万得全A has no free source (probe 17); 中证全指 covers all A shares, so it is labelled that way
 ERP_OTHERS = [("000300", "沪深300"), ("000905", "中证500"), ("000852", "中证1000"), ("000985", "中证全指（全A）")]
@@ -1160,6 +1160,14 @@ def save_fg_daily(daily, today):
     if today.weekday() < 5 and os.path.exists(path):
         return False
     rows = daily["rows"]
+    # v15.7: never shorter than the saved history. A component whose long source failed today (中证全指 timing out on
+    # 2026-12-03 halved two components' history) must not cut the early years: the saved days before today's first are kept
+    old = read_json(path, {}) or {}
+    old_rows = [r for r in old.get("rows") or [] if isinstance(r, list) and len(r) == 3]
+    if rows and old_rows and old_rows[0][0] < rows[0][0]:
+        keep = [r for r in old_rows if r[0] < rows[0][0]]
+        log(f"  fear & greed daily history: today's starts {rows[0][0]}; the saved {len(keep)} earlier days ({keep[0][0]}…) are kept")
+        rows = keep + rows
     doc = {"note": "score = average of the component percentiles available that day (≥ 2); n = how many; k = all components",
            "keys": daily["keys"], "k": len(daily["keys"]), "rows": rows}
     saved = write_if_changed(path, doc, ignore=())
@@ -1706,7 +1714,14 @@ def main():
     try:
         blocks, erp_errors = run_erp(today)
         market["erp"] = blocks[ERP_INDEX]
-        market["erp_others"] = [blocks[c] for c, _ in ERP_OTHERS if c in blocks]
+        market["erp_others"] = []
+        prev_others = {b.get("index"): b for b in previous.get("erp_others", []) if isinstance(b, dict)}
+        for c, nm in ERP_OTHERS:                      # v15.7: an index that failed today keeps its previous block
+            if c in blocks:
+                market["erp_others"].append(blocks[c])
+            elif c in prev_others:
+                market["erp_others"].append(prev_others[c])
+                log(f"  {nm}: the previous block ({prev_others[c].get('date')}) is kept")
         try:
             market["erp_others"].append(run_hsi_erp(today))
         except Exception as e:
