@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402  (the monitor's own lists: indices already there need no add)
 
-FUNDS_VERSION = "v1.8"
+FUNDS_VERSION = "v1.9"
 ALL_FUNDS_URL = "https://fund.eastmoney.com/js/fundcode_search.js"
 THS_LOOKUP = "https://fund.10jqka.com.cn/data/client/myfund/{codes}"
 THS_HEADERS = {"Referer": "https://fund.10jqka.com.cn/"}
@@ -201,8 +201,56 @@ def f10(code):
     return out
 
 
+def daily_factor(prev_y, y, item):
+    """One day's growth of the dividend-reinvested NAV (today / yesterday) — the app's dailyFactor, line by line: the unit
+    NAV ratio, except on dividend / split days (unitMoney set: the official equityReturn, else the cash or split amount)
+    and on unexplained jumps (ratio < 0.7 or > 1.4 with a plausible equityReturn)."""
+    try:
+        er = float(item.get("equityReturn"))
+        er_ok = item.get("equityReturn") not in ("", None) and math.isfinite(er) and er > -100
+    except (TypeError, ValueError):
+        er, er_ok = None, False
+    um = item.get("unitMoney").strip() if isinstance(item.get("unitMoney"), str) else ""
+    if um:
+        if er_ok:
+            return 1 + er / 100
+        m = re.search(r"派现金\s*([\d.]+)", um)
+        if m:
+            return (y + float(m.group(1))) / prev_y
+        m = re.search(r"折算\s*([\d.]+)\s*份", um)
+        if m:
+            return (y * float(m.group(1))) / prev_y
+    ratio = y / prev_y
+    if (ratio < 0.7 or ratio > 1.4) and er_ok and abs(er) < 30:
+        return 1 + er / 100
+    return ratio
+
+
+def adjusted_nav(trend):
+    """Data_netWorthTrend → {date: dividend-reinvested NAV}, starting at the first unit NAV (后复权, as the app)."""
+    pts = sorted((x for x in trend if isinstance(x, dict) and isinstance(x.get("x"), (int, float)) and x["x"] > 0), key=lambda x: x["x"])
+    out, idx, prev, first = {}, 1.0, None, None
+    for it in pts:
+        try:
+            y = float(it.get("y"))
+        except (TypeError, ValueError):
+            continue
+        if not y > 0:
+            continue
+        if prev is not None:
+            f = daily_factor(prev, y, it)
+            if f > 0 and math.isfinite(f):
+                idx *= f
+        else:
+            first = y
+        prev = y
+        out[datetime.fromtimestamp(int(it["x"]) / 1000, fm.BJ).date().isoformat()] = idx * first
+    return out
+
+
 def nav_history(code):
-    """Accumulated NAV (dividends added back) from pingzhongdata → (dates, values)."""
+    """pingzhongdata → (dates, accumulated NAV (dividends added back), dividend-reinvested NAV on the same dates or None).
+    v1.9: the reinvested NAV (Data_netWorthTrend, the same file — no extra request) for the fund's own trend and backtests."""
     text = fm.get_bytes(PZ_URL.format(code=code), {"Referer": "https://fund.eastmoney.com/"}, attempts=2, timeout=40, deadline=60).decode("utf-8", "replace")
     m = re.search(r"Data_ACWorthTrend\s*=\s*(\[.*?\]);", text, re.S)
     pts = json.loads(m.group(1)) if m else []
@@ -211,7 +259,16 @@ def nav_history(code):
         if isinstance(x, list) and len(x) >= 2 and x[1] is not None and float(x[1]) > 0:
             out[datetime.fromtimestamp(int(x[0]) / 1000, fm.BJ).date().isoformat()] = float(x[1])
     ds = sorted(out)
-    return ds, [out[d] for d in ds]
+    adj = None
+    m = re.search(r"Data_netWorthTrend\s*=\s*(\[.*?\]);", text, re.S)
+    if m:
+        try:
+            a = adjusted_nav(json.loads(m.group(1)))
+        except (ValueError, TypeError):
+            a = {}
+        if ds and all(d in a for d in ds):
+            adj = [a[d] for d in ds]
+    return ds, [out[d] for d in ds], adj
 
 
 def match_tracked(tracked, names):
@@ -420,9 +477,11 @@ def build_map(today):
             row["benchmark_full"] = info["业绩比较基准"][:400]
             if kind in ("passive", "enhanced", "etf", "active", "fof", "qdii"):
                 fm.pause()
-                ds, vs = nav_history(code)
-                fm.write_if_changed(os.path.join(fm.DATA_DIR, "history", "fund_nav", f"{code}.json"),
-                                    {"code": code, "dates": ds, "nav": [round(v, 4) for v in vs]}, ignore=())
+                ds, vs, adj = nav_history(code)
+                nav_doc = {"code": code, "dates": ds, "nav": [round(v, 4) for v in vs]}
+                if adj:
+                    nav_doc["adj"] = [round(v, 5) for v in adj]
+                fm.write_if_changed(os.path.join(fm.DATA_DIR, "history", "fund_nav", f"{code}.json"), nav_doc, ignore=())
                 row["nav_from"] = ds[0] if ds else None
                 best = max(((r2(ds, vs, cl), c) for c, cl in closes.items()), key=lambda x: (x[0] or -1))
                 if best[0] is not None:
