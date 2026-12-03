@@ -59,7 +59,7 @@ BJ = timezone(timedelta(hours=8))
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-RELAY_VERSION = "v15.5"               # printed first in the log, so the Actions log shows which script ran
+RELAY_VERSION = "v15.6"               # printed first in the log, so the Actions log shows which script ran
 ERP_INDEX = "000906"                 # 中证800 (the default, published as "erp")
 # v15.5 (§0.2c-2): 万得全A has no free source (probe 17); 中证全指 covers all A shares, so it is labelled that way
 ERP_OTHERS = [("000300", "沪深300"), ("000905", "中证500"), ("000852", "中证1000"), ("000985", "中证全指（全A）")]
@@ -579,6 +579,7 @@ def erp_block(csi_rows, y10, code=ERP_INDEX, name="中证800"):
 UST_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all"
            "?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
 UST_FROM_YEAR = 2016                      # 蛋卷's 恒生 PE starts 2016-11
+UST_CACHE_DAYS = 10                       # v15.6: the current year's file fails → the saved yields if this fresh
 HSI_KLINE = ("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=100.HSI&ut=bd1d9ddb04089700cf9c27f6f7426281"
              "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&beg=20150101&end=20500101&lmt=10000")
 DJ_PE_URL = "https://danjuanfunds.com/djapi/index_eva/pe_history/{code}?day=all"
@@ -614,7 +615,14 @@ def fetch_ust10(today):
     for y in range(UST_FROM_YEAR, today.year + 1):
         if y < today.year and y in done:
             continue
-        got = parse_ust_csv(get_bytes(UST_URL.format(y=y), {"Accept": "text/csv"}, attempts=3, timeout=30, deadline=60).decode("utf-8", "replace"))
+        try:
+            got = parse_ust_csv(get_bytes(UST_URL.format(y=y), {"Accept": "text/csv"}, attempts=3, timeout=30, deadline=60).decode("utf-8", "replace"))
+        except Exception as e:
+            last = max(rows) if rows else None
+            if y == today.year and last and (today - d_of(last)).days <= UST_CACHE_DAYS:
+                log(f"  US Treasury {y}: {type(e).__name__}: {e}; using the saved yields up to {last}")
+                break
+            raise RuntimeError(f"US Treasury {y}: {type(e).__name__}: {e}") from None
         if not got and y < today.year:
             raise RuntimeError(f"US Treasury {y}: no rows")
         rows.update(got)
@@ -630,7 +638,10 @@ def fetch_ust10(today):
 
 def hsi_rows():
     """[(date, close, pe)] on 蛋卷's weekly PE dates; close = 恒生指数 on that day or the last trading day before (≤ 7 days)."""
-    j = get_json(HSI_KLINE, {"Referer": "https://quote.eastmoney.com/"}, attempts=3, timeout=40)
+    try:
+        j = get_json(HSI_KLINE, {"Referer": "https://quote.eastmoney.com/"}, attempts=3, timeout=40)
+    except Exception as e:
+        raise RuntimeError(f"Eastmoney 100.HSI: {type(e).__name__}: {e}") from None
     closes = {}
     for line in (((j or {}).get("data") or {}).get("klines") or []):
         p = str(line).split(",")
@@ -639,7 +650,10 @@ def hsi_rows():
     if len(closes) < 500:
         raise RuntimeError(f"恒生指数: only {len(closes)} daily bars")
     pause()
-    j = get_json(DJ_PE_URL.format(code="HKHSI"), DJ_HEADERS, attempts=2, timeout=30)
+    try:
+        j = get_json(DJ_PE_URL.format(code="HKHSI"), DJ_HEADERS, attempts=2, timeout=30)
+    except Exception as e:
+        raise RuntimeError(f"蛋卷 HKHSI pe_history: {type(e).__name__}: {e}") from None
     d = j.get("data") if isinstance(j, dict) else None
     lst = next((v for v in (d or {}).values() if isinstance(v, list) and v and isinstance(v[0], dict)), None) if isinstance(d, dict) else None
     if not lst:
@@ -1701,6 +1715,7 @@ def main():
             old = next((b for b in previous.get("erp_others", []) if isinstance(b, dict) and b.get("index") == "HSI"), None)
             if old:
                 market["erp_others"].append(old)
+                log(f"  恒生指数: the previous block ({old.get('date')}) is kept")
         if erp_errors:
             market["erp_others_errors"] = erp_errors
         ok_any = True
