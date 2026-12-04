@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-04T11:37:07+00:00",
- "fetched_at_beijing": "2026-12-04 19:37:07",
+ "fetched_at_utc": "2026-12-04T17:11:52+00:00",
+ "fetched_at_beijing": "2026-12-05 01:11:52",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -179,7 +179,7 @@
   {
    "code": "CSIH30533",
    "name": "中概互联50",
-   "pe": 12.574,
+   "pe": 12.575,
    "pb": 1.567,
    "pe_pct": 0.0,
    "pb_pct": 0.0,
@@ -251,8 +251,8 @@
   {
    "code": "HKHSTECH",
    "name": "恒生科技",
-   "pe": 16.402,
-   "pb": 1.766,
+   "pe": 16.41,
+   "pb": 1.767,
    "pe_pct": 1.23,
    "pb_pct": 0.32,
    "roe": 10.77,
@@ -347,12 +347,12 @@
   {
    "code": "SH000688",
    "name": "科创50",
-   "pe": 100.347,
-   "pb": 6.758,
-   "pe_pct": 76.61,
-   "pb_pct": 75.6,
-   "roe": 6.73,
-   "dividend_yield": 0.28,
+   "pe": 100.479,
+   "pb": 6.515,
+   "pe_pct": 76.79,
+   "pb_pct": 68.93,
+   "roe": 6.48,
+   "dividend_yield": 0.29,
    "eva_type": "high",
    "date": "12-04"
   },
@@ -551,7 +551,7 @@
   {
    "code": "SZ399001",
    "name": "深证成指",
-   "pe": 24.005,
+   "pe": 24.006,
    "pb": 2.163,
    "pe_pct": 28.16,
    "pb_pct": 14.44,
