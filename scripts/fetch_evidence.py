@@ -29,11 +29,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_market as fm          # noqa: E402
 import fetch_signals as fs         # noqa: E402
 
-EVIDENCE_VERSION = "v1.5.2"
+EVIDENCE_VERSION = "v1.5.3"
 # v1.5.2: 40 minutes (was 25; on 2026-12-03 slow sources used 20 of them before the first index was computed)
 TIME_BUDGET = float(os.environ.get("EVIDENCE_TIME_BUDGET", 40 * 60))
 MAX_MISSING = 5                               # v1.5.2: more pooled indices missing than last week → last week's evidence kept
 FUND_ONLY_LOAD_SHARE = 0.4                    # fund-only indices are loaded only while ≥ 60 % of the budget is left
+# v1.5.3: price / valuation histories kept in data/history/evidence_px (Actions cache). Each week only the last PX_RECENT_DAYS
+# are downloaded (checked against the saved closes); a full download every PX_FULL_EVERY days or when they disagree; a
+# source that fails is replaced by the saved history if its last day is at most PX_MAX_AGE days old. On 2026-12-03/04 the
+# full downloads of ~50 histories took 17–20 minutes and Eastmoney failed for 创业板指 and the Hong Kong indices.
+PX_RECENT_DAYS, PX_FULL_EVERY, PX_MAX_AGE, PX_TOL = 120, 28, 10, 2e-4
+_PX_STATS = {"recent": 0, "full": 0, "saved": 0}
 STARTED = time.monotonic()
 
 # ---- costs (§8.11; cash yield 1.0 % per the user on 2026-11-19)
@@ -1080,9 +1086,91 @@ def load_cash():
     return rate, info
 
 
-def fetch_tr(code, today):
+def px_cached(key, today, full, recent=None):
+    """rows {date: [values…]} of one history. full() → (rows, meta); recent(since) → rows from `since` (a Sunday) on."""
+    path = os.path.join(fm.DATA_DIR, "history", "evidence_px", f"{key}.json")
+    old = fm.read_json(path, {}) or {}
+    rows, meta, full_at = dict(old.get("rows") or {}), dict(old.get("meta") or {}), old.get("full_at")
+    try:
+        mode = "full"
+        if recent and rows and full_at and (today - fm.d_of(full_at)).days < PX_FULL_EVERY:
+            since = fm.d_of(max(rows)) - timedelta(days=PX_RECENT_DAYS)
+            since -= timedelta(days=(since.weekday() + 1) % 7)                    # a Sunday: CSI's phantom first row is dropped
+            new = recent(since)
+            common = [d for d in new if d in rows and rows[d] and rows[d][0]]
+            if len(common) >= 5 and all(abs(new[d][0] / rows[d][0] - 1) <= PX_TOL for d in common):
+                rows.update(new)
+                mode = "recent"
+            else:
+                log(f"  {key}: the recent download disagrees with the saved history ({len(common)} common days) → full download")
+        if mode == "full":
+            rows, meta = full()
+            full_at = today.isoformat()
+        fm.write_if_changed(path, {"key": key, "full_at": full_at, "meta": meta, "rows": dict(sorted(rows.items()))}, ignore=())
+        _PX_STATS[mode] += 1
+        return rows, meta
+    except Exception as e:
+        last = max(rows) if rows else None
+        if last and (today - fm.d_of(last)).days <= PX_MAX_AGE:
+            log(f"  {key}: {type(e).__name__}: {str(e)[:90]}; using the saved history up to {last}")
+            _PX_STATS["saved"] += 1
+            return rows, meta
+        raise
+
+
+def csi_rows(code, start, today):
+    """CSI index-perf from `start` (YYYYMMDD): {date: [close, amount, pe]}, name. No Eastmoney fill (weekly evidence)."""
+    j = fm.get_json(fm.CSI_URL.format(code=code, start=start, end=today.strftime("%Y%m%d")), fm.CSI_HEADERS, attempts=3, timeout=60)
+    data = j.get("data") if isinstance(j, dict) else None
+    if not isinstance(data, list) or not data:
+        raise RuntimeError("CSI returned no rows")
+    out, name = {}, ""
+    for r in data:
+        if not isinstance(r, dict):
+            continue
+        d, c = fm.ymd(r.get("tradeDate")), fm.num(r.get("close"))
+        if not d or d[5:] == "01-01" or fm.d_of(d).weekday() >= 5 or c is None or c <= 0:
+            continue
+        name = r.get("indexNameCn") or name
+        a = fm.num(r.get("tradingValue"))
+        out[d] = [c, a if a and a > 0 else None, fm.num(r.get("peg"))]
+    return out, name
+
+
+def csi_long(code, today):
+    """(name, dates, closes, amounts, val_obs) of a CSI index, through the history cache."""
+    def full():
+        rows, nm = csi_rows(code, fs.CSI_START, today)
+        return rows, {"name": nm}
+    rows, meta = px_cached(f"csi_{code}", today, full, lambda since: csi_rows(code, since.strftime("%Y%m%d"), today)[0])
+    if len(rows) < 250:
+        raise RuntimeError(f"CSI: only {len(rows)} days")
+    ds = sorted(rows)
+    return (meta.get("name") or "", ds, [rows[d][0] for d in ds], [rows[d][1] for d in ds],
+            [(d, rows[d][2], None) for d in ds if rows[d][2] is not None])
+
+
+def em_long(secid, today):
+    """Eastmoney daily K-line (one request for the whole history) with the saved copy as the fallback."""
+    def full():
+        ds, cl, am = fs.fetch_em(secid)
+        return {d: [c, a] for d, c, a in zip(ds, cl, am)}, {}
+    rows, _ = px_cached(f"em_{secid.replace('.', '_')}", today, full)
+    ds = sorted(rows)
+    return ds, [rows[d][0] for d in ds], [rows[d][1] for d in ds]
+
+
+def dj_long(code, today):
+    """蛋卷 weekly PE / PB with the saved copy as the fallback."""
+    def full():
+        return {d: [pe, pb] for d, pe, pb in fs.fetch_danjuan(code)}, {}
+    rows, _ = px_cached(f"dj_{code}", today, full)
+    return [(d, rows[d][0], rows[d][1]) for d in sorted(rows)]
+
+
+def fetch_tr(code, today, start=None):
     """CSI index-perf closes of a total-return index → {date: close} (no Eastmoney fill, no PE)."""
-    url = fm.CSI_URL.format(code=code, start=fs.CSI_START, end=today.strftime("%Y%m%d"))
+    url = fm.CSI_URL.format(code=code, start=start or fs.CSI_START, end=today.strftime("%Y%m%d"))
     j = fm.get_json(url, fm.CSI_HEADERS, attempts=3, timeout=60)
     rows = j.get("data") if isinstance(j, dict) else None
     out = {}
@@ -1090,9 +1178,9 @@ def fetch_tr(code, today):
         if not isinstance(r, dict):
             continue
         d, c = fm.ymd(r.get("tradeDate")), fm.num(r.get("close"))
-        if d and d[5:] != "01-01" and c and c > 0:
+        if d and d[5:] != "01-01" and fm.d_of(d).weekday() < 5 and c and c > 0:
             out[d] = c
-    if len(out) < 250:
+    if len(out) < (250 if start is None else 1):
         raise RuntimeError(f"CSI returned {len(out)} rows")
     return out
 
@@ -1131,7 +1219,9 @@ def attach_tr(items, today):
         if not tc:
             continue
         try:
-            al, info = align_tr(it["dates"], it["closes"], fetch_tr(tc, today))
+            trr, _ = px_cached(f"tr_{tc}", today, lambda: ({d: [c] for d, c in fetch_tr(tc, today).items()}, {}),
+                               lambda since: {d: [c] for d, c in fetch_tr(tc, today, since.strftime("%Y%m%d")).items()})
+            al, info = align_tr(it["dates"], it["closes"], {d: v[0] for d, v in trr.items()})
         except Exception as e:
             al, info = None, {"note": f"{type(e).__name__}: {e}"[:120]}
         info["code"] = tc
@@ -1149,11 +1239,11 @@ def load_universe(today):
     for code, name, psrc, vsrc in fs.BROAD + [(c, "", "csi", "csi") for c in extra]:
         try:
             if psrc == "csi":
-                nm, ds, cl, am, vo, _ = fs.fetch_csi_long(code, today)
+                nm, ds, cl, am, vo = csi_long(code, today)
                 basis, name = "pe_only", name or nm or code
             else:
-                ds, cl, am = fs.fetch_em(psrc.split(":", 1)[1])
-                vo, basis = fs.fetch_danjuan(vsrc.split(":", 1)[1]), "avg"
+                ds, cl, am = em_long(psrc.split(":", 1)[1], today)
+                vo, basis = dj_long(vsrc.split(":", 1)[1], today), "avg"
             items.append({"code": code, "name": name, "group": "宽基" if any(code == b[0] for b in fs.BROAD) else "自选",
                           "market": "a", "dates": ds, "closes": cl, "amounts": am, "val_obs": vo, "basis": basis})
             items[-1]["egroup"] = "宽基" if items[-1]["group"] == "宽基" else "自选"
@@ -1165,14 +1255,14 @@ def load_universe(today):
             last = None
             for sid in secids:
                 try:
-                    ds, cl, am = fs.fetch_em(sid)
+                    ds, cl, am = em_long(sid, today)
                     break
                 except Exception as e:
                     last = e
             else:
                 raise RuntimeError(f"no K-line ({last})")
             items.append({"code": code, "name": name, "group": "港股", "market": "hk", "dates": ds, "closes": cl, "amounts": am,
-                          "val_obs": fs.fetch_danjuan(dj), "basis": basis, "egroup": "港股"})
+                          "val_obs": dj_long(dj, today), "basis": basis, "egroup": "港股"})
         except Exception as e:
             errors[code] = f"{type(e).__name__}: {e}"[:160]
         fm.pause()
@@ -1201,10 +1291,10 @@ def load_universe(today):
                 qid = str(d.get("qid") or "")
                 if not (re.fullmatch(r"[0-9A-Z]{3,10}", code) and re.fullmatch(r"\d{1,3}\.[0-9A-Za-z]{1,12}", qid)):
                     continue
-                ds, cl, am = fs.fetch_em(qid)
+                ds, cl, am = em_long(qid, today)
                 vo, basis, name = [], "pe_only", str(d.get("name") or code)[:20]
             elif re.fullmatch(r"[0-9A-Z]{6}", code):
-                nm, ds, cl, am, vo, _ = fs.fetch_csi_long(code, today)
+                nm, ds, cl, am, vo = csi_long(code, today)
                 basis, name = "pe_only", str(d.get("name") or nm or code)[:20]
             else:
                 continue
@@ -1596,7 +1686,11 @@ def main():
     global CASH_RATE, CASH_INFO
     CASH_RATE, CASH_INFO = load_cash()
     load_fear()
+    for k in _PX_STATS:
+        _PX_STATS[k] = 0
     items, load_err = load_universe(now.date())
+    log(f"History cache: {_PX_STATS['recent']} histories updated with the last {PX_RECENT_DAYS} days, {_PX_STATS['full']} downloaded in full, "
+        f"{_PX_STATS['saved']} from the saved copy (source failed)")
     log(f"Loaded {len(items)} indices ({len(load_err)} failed: {sorted(load_err)}) in {time.monotonic() - STARTED:.0f}s"
         + "".join(f"\n  {c}: {m}" for c, m in sorted(load_err.items())))
     if not items:
@@ -1627,7 +1721,8 @@ def main():
     g = {}
     for s in doc["signals"]:
         g[s["grade"]] = g.get(s["grade"], 0) + 1
-    log(f"Grades: {g}")
+    log(f"Grades: {g}" + "".join(f"\n  {s_['grade']}: {s_['name']} ({s_['pooled'].get('win')}% vs {s_['pooled'].get('base_win')}% any day, "
+                                    f"{s_['pooled'].get('n')} events)" for s_ in doc["signals"] if s_["grade"] in ("已验证", "有倾向")))
     for k, v in doc["summary"]["A"].items():
         log(f"  {STRATEGY_NAMES[k]}: smaller max drawdown than always-invested on {v['mdd_better']}/{v['indices']}, higher return on "
             f"{v['cagr_better']}/{v['indices']}; median gap {v['median_cagr_gap']:+.2f}%/yr, drawdown {v['median_mdd_gap']:+.1f} points; "
