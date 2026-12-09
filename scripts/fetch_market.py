@@ -59,7 +59,7 @@ BJ = timezone(timedelta(hours=8))
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-RELAY_VERSION = "v15.7"               # printed first in the log, so the Actions log shows which script ran
+RELAY_VERSION = "v15.8"               # printed first in the log, so the Actions log shows which script ran
 ERP_INDEX = "000906"                 # 中证800 (the default, published as "erp")
 # v15.5 (§0.2c-2): 万得全A has no free source (probe 17); 中证全指 covers all A shares, so it is labelled that way
 ERP_OTHERS = [("000300", "沪深300"), ("000905", "中证500"), ("000852", "中证1000"), ("000985", "中证全指（全A）")]
@@ -580,6 +580,12 @@ UST_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest
            "?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
 UST_FROM_YEAR = 2016                      # 蛋卷's 恒生 PE starts 2016-11
 UST_CACHE_DAYS = 10                       # v15.6: the current year's file fails → the saved yields if this fresh
+# v15.8 (probe 18, 2026-12-04): every Treasury address answers 404 from GitHub's runners (also 2025, by month, XML) and FRED
+# times out; Eastmoney's 美国10年期国债收益率 (171.US10Y) has 2023-05 on and differs from the Treasury's by ≤ 0.086 points on 889 days.
+# It adds the days after the last Treasury day; the saved Treasury values are never replaced.
+UST_EM_URL = ("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=171.US10Y&ut=bd1d9ddb04089700cf9c27f6f7426281"
+              "&fields1=f1,f2,f3&fields2=f51,f52,f53&klt=101&fqt=0&beg={beg}&end=20500101&lmt=4000")
+UST_EM_MIN_COMMON, UST_EM_MAX_DIFF = 5, 0.15        # days in common with the Treasury's, largest difference (points)
 HSI_KLINE = ("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=100.HSI&ut=bd1d9ddb04089700cf9c27f6f7426281"
              "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&beg=20150101&end=20500101&lmt=10000")
 DJ_PE_URL = "https://danjuanfunds.com/djapi/index_eva/pe_history/{code}?day=all"
@@ -608,10 +614,29 @@ def parse_ust_csv(text):
     return out
 
 
+def ust_from_em(rows, since):
+    """v15.8: Eastmoney 171.US10Y from `since` on, checked against the Treasury's own values on the common days."""
+    j = get_json(UST_EM_URL.format(beg=since.replace("-", "")), {"Referer": "https://quote.eastmoney.com/"}, attempts=2, timeout=30)
+    em = {}
+    for line in (((j or {}).get("data") or {}).get("klines") or []):
+        p = str(line).split(",")
+        if len(p) >= 3 and ymd(p[0]) and num(p[2]) is not None and 0 < num(p[2]) < 20:
+            em[ymd(p[0])] = num(p[2])
+    common = [d for d in sorted(em) if d in rows][-30:]
+    if len(common) < UST_EM_MIN_COMMON:
+        raise RuntimeError(f"Eastmoney 171.US10Y: only {len(common)} days in common with the Treasury's yields")
+    diff = max(abs(em[d] - rows[d]) for d in common)
+    if diff > UST_EM_MAX_DIFF:
+        raise RuntimeError(f"Eastmoney 171.US10Y differs from the Treasury's by {diff:.3f} points")
+    return {d: round(v, 4) for d, v in em.items() if d > max(rows)}, diff
+
+
 def fetch_ust10(today):
-    """10-year yield since 2016, cached in data/history/ust10.json: past years once, the current year every run."""
+    """10-year yield since 2016, cached in data/history/ust10.json: past years once, the current year every run.
+    v15.8: when the Treasury's file fails, Eastmoney fills the days after its last one (kept apart as em_rows)."""
     cache = read_json(ust_path(), {}) or {}
     rows, done = dict(cache.get("rows") or {}), set(cache.get("years") or [])
+    em_rows = dict(cache.get("em_rows") or {})
     for y in range(UST_FROM_YEAR, today.year + 1):
         if y < today.year and y in done:
             continue
@@ -619,9 +644,19 @@ def fetch_ust10(today):
             got = parse_ust_csv(get_bytes(UST_URL.format(y=y), {"Accept": "text/csv"}, attempts=3, timeout=30, deadline=60).decode("utf-8", "replace"))
         except Exception as e:
             last = max(rows) if rows else None
-            if y == today.year and last and (today - d_of(last)).days <= UST_CACHE_DAYS:
-                log(f"  US Treasury {y}: {type(e).__name__}: {e}; using the saved yields up to {last}")
-                break
+            if y == today.year and last:
+                try:
+                    add, diff = ust_from_em(rows, (d_of(last) - timedelta(days=60)).isoformat())
+                    em_rows = {d: v for d, v in em_rows.items() if d > last}
+                    em_rows.update(add)
+                    log(f"  US Treasury {y}: {type(e).__name__}: {e}; Eastmoney 171.US10Y after {last}: {len(em_rows)} days"
+                        + (f" to {max(em_rows)}" if em_rows else "") + f" (≤ {diff:.3f} points from the Treasury's on common days)")
+                    break
+                except Exception as e2:
+                    if (today - d_of(max([last] + list(em_rows)))).days <= UST_CACHE_DAYS:
+                        log(f"  US Treasury {y}: {type(e).__name__}: {e}; {e2}; using the saved yields up to {max([last] + list(em_rows))}")
+                        break
+                    raise RuntimeError(f"US Treasury {y}: {type(e).__name__}: {e}; {e2}") from None
             raise RuntimeError(f"US Treasury {y}: {type(e).__name__}: {e}") from None
         if not got and y < today.year:
             raise RuntimeError(f"US Treasury {y}: no rows")
@@ -631,9 +666,11 @@ def fetch_ust10(today):
         pause()
     if not rows:
         raise RuntimeError("no US Treasury yields")
+    em_rows = {d: v for d, v in em_rows.items() if d not in rows}
     write_if_changed(ust_path(), {"source": "US Treasury daily par yield curve, 10 Yr", "years": sorted(done),
-                                  "rows": dict(sorted(rows.items()))})
-    return rows
+                                  "rows": dict(sorted(rows.items())),
+                                  **({"em_rows": dict(sorted(em_rows.items())), "em_source": "Eastmoney 171.US10Y"} if em_rows else {})})
+    return {**em_rows, **rows}
 
 
 def hsi_rows():
