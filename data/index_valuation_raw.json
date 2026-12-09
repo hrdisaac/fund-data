@@ -22,9 +22,9 @@
     "updated_at": 1796812323611,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.918,
-    "pe_over_history": 1,
-    "date": "12-09"
+    "pe_over_history": 1
    },
    {
     "id": 522993,
@@ -48,17 +48,17 @@
     "peg": 0.7604,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9916,
-    "pe_over_history": 0.994,
-    "date": "12-09"
+    "pe_over_history": 0.994
    },
    {
-    "id": 523014,
+    "id": 523059,
     "index_code": "CSIH30533",
     "name": "中概互联50",
     "ttype": "3",
-    "pe": 12.989,
-    "pb": 1.6183,
+    "pe": 12.988,
+    "pb": 1.6182,
     "pe_percentile": 0.0048,
     "pb_percentile": 0.0028,
     "roe": 0.1246,
@@ -69,13 +69,13 @@
     "url": "https://danjuanfunds.com/funding/006327?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812323109,
-    "updated_at": 1796812323109,
+    "created_at": 1796830322296,
+    "updated_at": 1796830322296,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9972,
-    "pe_over_history": 0.9952,
-    "date": "12-09"
+    "pe_over_history": 0.9952
    },
    {
     "id": 522973,
@@ -98,12 +98,12 @@
     "updated_at": 1796779921048,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.9964,
-    "pe_over_history": 0.9944,
-    "date": "12-08"
+    "pe_over_history": 0.9944
    },
    {
-    "id": 522995,
+    "id": 523045,
     "index_code": "SZ399812",
     "name": "养老产业",
     "ttype": "3",
@@ -119,14 +119,14 @@
     "url": "https://danjuanfunds.com/funding/000968?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321577,
-    "updated_at": 1796812321577,
-    "peg": 277.0359,
+    "created_at": 1796830321027,
+    "updated_at": 1796830321027,
+    "peg": 291.5172,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9692,
-    "pe_over_history": 0.8116,
-    "date": "12-09"
+    "pe_over_history": 0.8116
    },
    {
     "id": 523013,
@@ -150,9 +150,9 @@
     "peg": 0.4731,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.8324,
-    "pe_over_history": 0.974,
-    "date": "12-09"
+    "pe_over_history": 0.974
    },
    {
     "id": 523030,
@@ -175,9 +175,9 @@
     "updated_at": 1796812324246,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9754,
-    "pe_over_history": 0.9761,
-    "date": "12-09"
+    "pe_over_history": 0.9761
    },
    {
     "id": 522977,
@@ -200,12 +200,12 @@
     "updated_at": 1796779921754,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.893,
-    "pe_over_history": 0.9903,
-    "date": "12-08"
+    "pe_over_history": 0.9903
    },
    {
-    "id": 522984,
+    "id": 523039,
     "index_code": "SZ399330",
     "name": "深证100",
     "ttype": "1",
@@ -221,17 +221,17 @@
     "url": "https://danjuanfunds.com/funding/217016?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320615,
-    "updated_at": 1796812320615,
-    "peg": 0.4472,
+    "created_at": 1796830320454,
+    "updated_at": 1796830320454,
+    "peg": 0.4476,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9308,
-    "pe_over_history": 0.8144,
-    "date": "12-09"
+    "pe_over_history": 0.8144
    },
    {
-    "id": 522996,
+    "id": 523046,
     "index_code": "SH000989",
     "name": "全指可选",
     "ttype": "3",
@@ -247,21 +247,21 @@
     "url": "https://danjuanfunds.com/funding/001133?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321652,
-    "updated_at": 1796812321652,
-    "peg": 1.5102,
+    "created_at": 1796830321123,
+    "updated_at": 1796830321123,
+    "peg": 1.5101,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9252,
-    "pe_over_history": 0.7412,
-    "date": "12-09"
+    "pe_over_history": 0.7412
    },
    {
-    "id": 523011,
+    "id": 523057,
     "index_code": "SZ399001",
     "name": "深证成指",
     "ttype": "1",
-    "pe": 23.9833,
+    "pe": 23.9831,
     "pb": 2.1626,
     "pe_percentile": 0.2796,
     "pb_percentile": 0.1448,
@@ -273,17 +273,17 @@
     "url": "https://danjuanfunds.com/funding/163109?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322845,
-    "updated_at": 1796812322845,
-    "peg": 0.4477,
+    "created_at": 1796830322108,
+    "updated_at": 1796830322108,
+    "peg": 0.448,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.8552,
-    "pe_over_history": 0.7204,
-    "date": "12-09"
+    "pe_over_history": 0.7204
    },
    {
-    "id": 522994,
+    "id": 523044,
     "index_code": "SZ399396",
     "name": "国证食品",
     "ttype": "3",
@@ -299,17 +299,17 @@
     "url": "https://danjuanfunds.com/funding/160222?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321503,
-    "updated_at": 1796812321503,
-    "peg": 5.0707,
+    "created_at": 1796830320931,
+    "updated_at": 1796830320931,
+    "peg": 5.0715,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9396,
-    "pe_over_history": 0.7128,
-    "date": "12-09"
+    "pe_over_history": 0.7128
    },
    {
-    "id": 522986,
+    "id": 523041,
     "index_code": "SZ399006",
     "name": "创业板",
     "ttype": "1",
@@ -325,17 +325,17 @@
     "url": "https://danjuanfunds.com/funding/110026?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320767,
-    "updated_at": 1796812320767,
-    "peg": 0.3926,
+    "created_at": 1796830320618,
+    "updated_at": 1796830320618,
+    "peg": 0.393,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.87,
-    "pe_over_history": 0.9612,
-    "date": "12-09"
+    "pe_over_history": 0.9612
    },
    {
-    "id": 523023,
+    "id": 523065,
     "index_code": "SZ399989",
     "name": "中证医疗",
     "ttype": "3",
@@ -351,17 +351,17 @@
     "url": "",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812323759,
-    "updated_at": 1796812323759,
-    "peg": 1.1116,
+    "created_at": 1796830322799,
+    "updated_at": 1796830322799,
+    "peg": 1.1117,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9164,
-    "pe_over_history": 0.8948,
-    "date": "12-09"
+    "pe_over_history": 0.8948
    },
    {
-    "id": 522997,
+    "id": 523047,
     "index_code": "SH000991",
     "name": "全指医药",
     "ttype": "3",
@@ -377,17 +377,17 @@
     "url": "https://danjuanfunds.com/funding/001180?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321726,
-    "updated_at": 1796812321726,
-    "peg": 1.0959,
+    "created_at": 1796830321214,
+    "updated_at": 1796830321214,
+    "peg": 1.0966,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9488,
-    "pe_over_history": 0.8772,
-    "date": "12-09"
+    "pe_over_history": 0.8772
    },
    {
-    "id": 523012,
+    "id": 523058,
     "index_code": "SH000978",
     "name": "医药100",
     "ttype": "3",
@@ -403,14 +403,14 @@
     "url": "https://danjuanfunds.com/funding/001550?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322932,
-    "updated_at": 1796812322932,
-    "peg": 1.1086,
+    "created_at": 1796830322193,
+    "updated_at": 1796830322193,
+    "peg": 1.1092,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9508,
-    "pe_over_history": 0.8252,
-    "date": "12-09"
+    "pe_over_history": 0.8252
    },
    {
     "id": 522972,
@@ -434,9 +434,9 @@
     "peg": 0.9884,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.8272,
-    "pe_over_history": 0.648,
-    "date": "12-08"
+    "pe_over_history": 0.648
    },
    {
     "id": 522971,
@@ -460,12 +460,12 @@
     "peg": 1.5903,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.7608,
-    "pe_over_history": 0.3876,
-    "date": "12-08"
+    "pe_over_history": 0.3876
    },
    {
-    "id": 522981,
+    "id": 523036,
     "index_code": "SH000300",
     "name": "沪深300",
     "ttype": "1",
@@ -481,17 +481,17 @@
     "url": "https://danjuanfunds.com/funding/100038?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320373,
-    "updated_at": 1796812320373,
-    "peg": 0.979,
+    "created_at": 1796830320215,
+    "updated_at": 1796830320215,
+    "peg": 0.9794,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.8036,
-    "pe_over_history": 0.3464,
-    "date": "12-09"
+    "pe_over_history": 0.3464
    },
    {
-    "id": 523008,
+    "id": 523054,
     "index_code": "SZ399701",
     "name": "基本面60",
     "ttype": "2",
@@ -507,17 +507,17 @@
     "url": "https://danjuanfunds.com/funding/530015?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322597,
-    "updated_at": 1796812322597,
-    "peg": 0.4862,
+    "created_at": 1796830321845,
+    "updated_at": 1796830321845,
+    "peg": 0.4865,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9948,
-    "pe_over_history": 0.6872,
-    "date": "12-09"
+    "pe_over_history": 0.6872
    },
    {
-    "id": 523005,
+    "id": 523051,
     "index_code": "SZ399317",
     "name": "国证A指",
     "ttype": "1",
@@ -533,17 +533,17 @@
     "url": "https://danjuanfunds.com/funding/005414?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322359,
-    "updated_at": 1796812322359,
-    "peg": 0.9178,
+    "created_at": 1796830321580,
+    "updated_at": 1796830321580,
+    "peg": 0.9181,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.7836,
-    "pe_over_history": 0.3544,
-    "date": "12-09"
+    "pe_over_history": 0.3544
    },
    {
-    "id": 523009,
+    "id": 523055,
     "index_code": "SZ399702",
     "name": "基本面120",
     "ttype": "2",
@@ -559,14 +559,14 @@
     "url": "https://danjuanfunds.com/funding/070023?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322684,
-    "updated_at": 1796812322684,
-    "peg": 0.4188,
+    "created_at": 1796830321928,
+    "updated_at": 1796830321928,
+    "peg": 0.4193,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9284,
-    "pe_over_history": 0.6448,
-    "date": "12-09"
+    "pe_over_history": 0.6448
    },
    {
     "id": 522966,
@@ -590,12 +590,12 @@
     "peg": 1.4699,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.178,
-    "pe_over_history": 0.7796,
-    "date": "12-08"
+    "pe_over_history": 0.7796
    },
    {
-    "id": 523027,
+    "id": 523067,
     "index_code": "CSI931079",
     "name": "5G通讯",
     "ttype": "3",
@@ -611,17 +611,17 @@
     "url": "",
     "bond_yeild": 0.05,
     "begin_at": 1556553600000,
-    "created_at": 1796812324053,
-    "updated_at": 1796812324053,
-    "peg": 0.2504,
+    "created_at": 1796830322972,
+    "updated_at": 1796830322972,
+    "peg": 0.2506,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4827,
-    "pe_over_history": 0.9562,
-    "date": "12-09"
+    "pe_over_history": 0.9562
    },
    {
-    "id": 523029,
+    "id": 523069,
     "index_code": "CSIH30094",
     "name": "消费红利",
     "ttype": "2",
@@ -637,17 +637,17 @@
     "url": "",
     "bond_yeild": 0.05,
     "begin_at": 1471881600000,
-    "created_at": 1796812324170,
-    "updated_at": 1796812324170,
-    "peg": 6.876,
+    "created_at": 1796830323110,
+    "updated_at": 1796830323110,
+    "peg": 6.8778,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9056,
-    "pe_over_history": 0.6892,
-    "date": "12-09"
+    "pe_over_history": 0.6892
    },
    {
-    "id": 522990,
+    "id": 523042,
     "index_code": "SZ399997",
     "name": "中证白酒",
     "ttype": "3",
@@ -663,17 +663,17 @@
     "url": "https://danjuanfunds.com/funding/161725?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321160,
-    "updated_at": 1796812321160,
-    "peg": 10.1704,
+    "created_at": 1796830320728,
+    "updated_at": 1796830320728,
+    "peg": 10.1727,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9148,
-    "pe_over_history": 0.6824,
-    "date": "12-09"
+    "pe_over_history": 0.6824
    },
    {
-    "id": 523019,
+    "id": 523063,
     "index_code": "SZ399610",
     "name": "TMT50",
     "ttype": "3",
@@ -689,14 +689,14 @@
     "url": "https://danjuanfunds.com/funding/160224?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1501430400000,
-    "created_at": 1796812323459,
-    "updated_at": 1796812323459,
-    "peg": 0.3086,
+    "created_at": 1796830322629,
+    "updated_at": 1796830322629,
+    "peg": 0.3091,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.5508,
-    "pe_over_history": 0.9764,
-    "date": "12-09"
+    "pe_over_history": 0.9764
    },
    {
     "id": 522989,
@@ -720,9 +720,9 @@
     "peg": 0.5497,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9616,
-    "pe_over_history": 0.6696,
-    "date": "12-09"
+    "pe_over_history": 0.6696
    },
    {
     "id": 522968,
@@ -746,12 +746,12 @@
     "peg": 1.2404,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.482,
-    "pe_over_history": 0.8768,
-    "date": "12-08"
+    "pe_over_history": 0.8768
    },
    {
-    "id": 523006,
+    "id": 523052,
     "index_code": "SH000932",
     "name": "主要消费",
     "ttype": "3",
@@ -767,17 +767,17 @@
     "url": "https://danjuanfunds.com/funding/000248?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322450,
-    "updated_at": 1796812322450,
-    "peg": 3.9468,
+    "created_at": 1796830321676,
+    "updated_at": 1796830321676,
+    "peg": 3.947,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.9108,
-    "pe_over_history": 0.5068,
-    "date": "12-09"
+    "pe_over_history": 0.5068
    },
    {
-    "id": 523017,
+    "id": 523062,
     "index_code": "CSI931087",
     "name": "科技龙头",
     "ttype": "3",
@@ -793,17 +793,17 @@
     "url": "https://danjuanfunds.com/funding/007873?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1553011200000,
-    "created_at": 1796812323312,
-    "updated_at": 1796812323312,
-    "peg": 0.3639,
+    "created_at": 1796830322560,
+    "updated_at": 1796830322560,
+    "peg": 0.3641,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.5711,
-    "pe_over_history": 0.9387,
-    "date": "12-09"
+    "pe_over_history": 0.9387
    },
    {
-    "id": 523020,
+    "id": 523064,
     "index_code": "SZ399971",
     "name": "中证传媒",
     "ttype": "3",
@@ -819,14 +819,14 @@
     "url": "https://danjuanfunds.com/funding/004752?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812323533,
-    "updated_at": 1796812323533,
-    "peg": 0.9864,
+    "created_at": 1796830322709,
+    "updated_at": 1796830322709,
+    "peg": 0.9873,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.8384,
-    "pe_over_history": 0.5916,
-    "date": "12-09"
+    "pe_over_history": 0.5916
    },
    {
     "id": 523025,
@@ -850,12 +850,12 @@
     "peg": 0.4994,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.2408,
-    "pe_over_history": 0.786,
-    "date": "12-09"
+    "pe_over_history": 0.786
    },
    {
-    "id": 522985,
+    "id": 523040,
     "index_code": "SH000852",
     "name": "中证1000",
     "ttype": "1",
@@ -871,14 +871,14 @@
     "url": "https://danjuanfunds.com/funding/003646?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320692,
-    "updated_at": 1796812320692,
-    "peg": 0.8133,
+    "created_at": 1796830320529,
+    "updated_at": 1796830320529,
+    "peg": 0.8137,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.8952,
-    "pe_over_history": 0.6,
-    "date": "12-09"
+    "pe_over_history": 0.6
    },
    {
     "id": 522998,
@@ -902,12 +902,12 @@
     "peg": 0.5191,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.2196,
-    "pe_over_history": 0.8668,
-    "date": "12-09"
+    "pe_over_history": 0.8668
    },
    {
-    "id": 522992,
+    "id": 523043,
     "index_code": "SZ399967",
     "name": "中证军工",
     "ttype": "3",
@@ -923,14 +923,14 @@
     "url": "https://danjuanfunds.com/funding/163115?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321340,
-    "updated_at": 1796812321340,
-    "peg": 0.8922,
+    "created_at": 1796830320830,
+    "updated_at": 1796830320830,
+    "peg": 0.8936,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.6816,
-    "pe_over_history": 0.8656,
-    "date": "12-09"
+    "pe_over_history": 0.8656
    },
    {
     "id": 522978,
@@ -954,9 +954,9 @@
     "peg": 1.603,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.3844,
-    "pe_over_history": 0.3772,
-    "date": "12-09"
+    "pe_over_history": 0.3772
    },
    {
     "id": 522988,
@@ -980,12 +980,12 @@
     "peg": 2.1489,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.412,
-    "pe_over_history": 0.0236,
-    "date": "12-09"
+    "pe_over_history": 0.0236
    },
    {
-    "id": 523016,
+    "id": 523061,
     "index_code": "CSI931157",
     "name": "红利成长LV",
     "ttype": "2",
@@ -1001,14 +1001,14 @@
     "url": "https://danjuanfunds.com/funding/007751?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1556121600000,
-    "created_at": 1796812323253,
-    "updated_at": 1796812323253,
-    "peg": 1.3824,
+    "created_at": 1796830322446,
+    "updated_at": 1796830322446,
+    "peg": 1.3825,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.477,
-    "pe_over_history": 0.4484,
-    "date": "12-09"
+    "pe_over_history": 0.4484
    },
    {
     "id": 522987,
@@ -1032,9 +1032,9 @@
     "peg": 1.5748,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4104,
-    "pe_over_history": 0.132,
-    "date": "12-09"
+    "pe_over_history": 0.132
    },
    {
     "id": 523004,
@@ -1058,9 +1058,9 @@
     "peg": 2.0932,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.322,
-    "pe_over_history": 0.2056,
-    "date": "12-09"
+    "pe_over_history": 0.2056
    },
    {
     "id": 523026,
@@ -1084,12 +1084,12 @@
     "peg": 1.4151,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.3248,
-    "pe_over_history": 0.022,
-    "date": "12-09"
+    "pe_over_history": 0.022
    },
    {
-    "id": 522983,
+    "id": 523038,
     "index_code": "SH000170",
     "name": "50AH优选",
     "ttype": "1",
@@ -1105,17 +1105,17 @@
     "url": "https://danjuanfunds.com/funding/501050?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320541,
-    "updated_at": 1796812320541,
-    "peg": 1.4732,
+    "created_at": 1796830320378,
+    "updated_at": 1796830320378,
+    "peg": 1.4722,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.5488,
-    "pe_over_history": 0.5468,
-    "date": "12-09"
+    "pe_over_history": 0.5468
    },
    {
-    "id": 523007,
+    "id": 523053,
     "index_code": "SH000919",
     "name": "300价值",
     "ttype": "2",
@@ -1131,14 +1131,14 @@
     "url": "https://danjuanfunds.com/funding/310398?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322524,
-    "updated_at": 1796812322524,
-    "peg": 1.9152,
+    "created_at": 1796830321752,
+    "updated_at": 1796830321752,
+    "peg": 1.9155,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4616,
-    "pe_over_history": 0.1252,
-    "date": "12-09"
+    "pe_over_history": 0.1252
    },
    {
     "id": 523022,
@@ -1162,9 +1162,9 @@
     "peg": 3.7176,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.3832,
-    "pe_over_history": 0.0492,
-    "date": "12-09"
+    "pe_over_history": 0.0492
    },
    {
     "id": 522969,
@@ -1188,12 +1188,12 @@
     "peg": 1.3879,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.6652,
-    "pe_over_history": 0.6096,
-    "date": "12-08"
+    "pe_over_history": 0.6096
    },
    {
-    "id": 522999,
+    "id": 523048,
     "index_code": "SH000925",
     "name": "基本面50",
     "ttype": "2",
@@ -1209,14 +1209,14 @@
     "url": "https://danjuanfunds.com/funding/160716?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812321875,
-    "updated_at": 1796812321875,
-    "peg": 1.7866,
+    "created_at": 1796830321317,
+    "updated_at": 1796830321317,
+    "peg": 1.7879,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.586,
-    "pe_over_history": 0.1936,
-    "date": "12-09"
+    "pe_over_history": 0.1936
    },
    {
     "id": 523000,
@@ -1240,9 +1240,9 @@
     "peg": 1.571,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.5924,
-    "pe_over_history": 0.0856,
-    "date": "12-09"
+    "pe_over_history": 0.0856
    },
    {
     "id": 523018,
@@ -1266,12 +1266,12 @@
     "peg": 3.5572,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.0588,
-    "pe_over_history": 0.0028,
-    "date": "12-09"
+    "pe_over_history": 0.0028
    },
    {
-    "id": 522980,
+    "id": 523035,
     "index_code": "SH000016",
     "name": "上证50",
     "ttype": "1",
@@ -1287,17 +1287,17 @@
     "url": "https://danjuanfunds.com/funding/110003?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320276,
-    "updated_at": 1796812320276,
-    "peg": 1.6869,
+    "created_at": 1796830320121,
+    "updated_at": 1796830320121,
+    "peg": 1.6878,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4008,
-    "pe_over_history": 0.1036,
-    "date": "12-09"
+    "pe_over_history": 0.1036
    },
    {
-    "id": 523010,
+    "id": 523056,
     "index_code": "SH000010",
     "name": "上证180",
     "ttype": "1",
@@ -1313,17 +1313,17 @@
     "url": "https://danjuanfunds.com/funding/040180?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322756,
-    "updated_at": 1796812322756,
-    "peg": 1.3278,
+    "created_at": 1796830322019,
+    "updated_at": 1796830322019,
+    "peg": 1.3281,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.6348,
-    "pe_over_history": 0.1852,
-    "date": "12-09"
+    "pe_over_history": 0.1852
    },
    {
-    "id": 523024,
+    "id": 523066,
     "index_code": "CSI716567",
     "name": "MSCI中国",
     "ttype": "1",
@@ -1339,17 +1339,17 @@
     "url": "",
     "bond_yeild": 0.05,
     "begin_at": 1508688000000,
-    "created_at": 1796812323835,
-    "updated_at": 1796812323835,
-    "peg": 0.8829,
+    "created_at": 1796830322888,
+    "updated_at": 1796830322888,
+    "peg": 0.8832,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.6856,
-    "pe_over_history": 0.3887,
-    "date": "12-09"
+    "pe_over_history": 0.3887
    },
    {
-    "id": 523015,
+    "id": 523060,
     "index_code": "CSI931142",
     "name": "东证竞争",
     "ttype": "2",
@@ -1365,14 +1365,14 @@
     "url": "https://danjuanfunds.com/funding/007658?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812323180,
-    "updated_at": 1796812323180,
-    "peg": 0.6372,
+    "created_at": 1796830322370,
+    "updated_at": 1796830322370,
+    "peg": 0.6377,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.5632,
-    "pe_over_history": 0.5572,
-    "date": "12-09"
+    "pe_over_history": 0.5572
    },
    {
     "id": 523002,
@@ -1396,9 +1396,9 @@
     "peg": 0.7577,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.438,
-    "pe_over_history": 0.668,
-    "date": "12-09"
+    "pe_over_history": 0.668
    },
    {
     "id": 522979,
@@ -1422,9 +1422,9 @@
     "peg": 1.8252,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.6152,
-    "pe_over_history": 0.6028,
-    "date": "12-09"
+    "pe_over_history": 0.6028
    },
    {
     "id": 522974,
@@ -1447,12 +1447,12 @@
     "updated_at": 1796779921197,
     "pb_flag": false,
     "source": "5",
+    "date": "12-08",
     "pb_over_history": 0.632,
-    "pe_over_history": 0.3392,
-    "date": "12-08"
+    "pe_over_history": 0.3392
    },
    {
-    "id": 523001,
+    "id": 523049,
     "index_code": "SH000903",
     "name": "中证100",
     "ttype": "1",
@@ -1468,14 +1468,14 @@
     "url": "https://danjuanfunds.com/funding/240014?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322027,
-    "updated_at": 1796812322027,
-    "peg": 0.9173,
+    "created_at": 1796830321404,
+    "updated_at": 1796830321404,
+    "peg": 0.918,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.172,
-    "pe_over_history": 0.116,
-    "date": "12-09"
+    "pe_over_history": 0.116
    },
    {
     "id": 522991,
@@ -1499,9 +1499,9 @@
     "peg": 0.6944,
     "pb_flag": true,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.0432,
-    "pe_over_history": 0.1684,
-    "date": "12-09"
+    "pe_over_history": 0.1684
    },
    {
     "id": 523032,
@@ -1524,12 +1524,12 @@
     "updated_at": 1796812324403,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4584,
-    "pe_over_history": 0.49,
-    "date": "12-09"
+    "pe_over_history": 0.49
    },
    {
-    "id": 523003,
+    "id": 523050,
     "index_code": "CSI930782",
     "name": "500低波",
     "ttype": "2",
@@ -1545,17 +1545,17 @@
     "url": "https://danjuanfunds.com/funding/003318?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812322193,
-    "updated_at": 1796812322193,
-    "peg": 1.2595,
+    "created_at": 1796830321489,
+    "updated_at": 1796830321489,
+    "peg": 1.2599,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4436,
-    "pe_over_history": 0.5312,
-    "date": "12-09"
+    "pe_over_history": 0.5312
    },
    {
-    "id": 522982,
+    "id": 523037,
     "index_code": "SH000905",
     "name": "中证500",
     "ttype": "1",
@@ -1571,14 +1571,14 @@
     "url": "https://danjuanfunds.com/funding/000478?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1471968000000,
-    "created_at": 1796812320452,
-    "updated_at": 1796812320452,
-    "peg": 0.6605,
+    "created_at": 1796830320290,
+    "updated_at": 1796830320290,
+    "peg": 0.6603,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.4148,
-    "pe_over_history": 0.4032,
-    "date": "12-09"
+    "pe_over_history": 0.4032
    },
    {
     "id": 523031,
@@ -1601,12 +1601,12 @@
     "updated_at": 1796812324327,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.1456,
-    "pe_over_history": 0.1456,
-    "date": "12-09"
+    "pe_over_history": 0.1456
    },
    {
-    "id": 523028,
+    "id": 523068,
     "index_code": "SH000688",
     "name": "科创50",
     "ttype": "1",
@@ -1622,14 +1622,14 @@
     "url": "",
     "bond_yeild": 0.05,
     "begin_at": 1577721600000,
-    "created_at": 1796812324112,
-    "updated_at": 1796812324112,
-    "peg": 0.664,
+    "created_at": 1796830323052,
+    "updated_at": 1796830323052,
+    "peg": 0.6618,
     "pb_flag": false,
     "source": "5",
+    "date": "12-09",
     "pb_over_history": 0.2145,
-    "pe_over_history": 0.2252,
-    "date": "12-09"
+    "pe_over_history": 0.2252
    }
   ],
   "current_page": 1,

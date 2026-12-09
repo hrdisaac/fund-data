@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-09T15:19:01+00:00",
- "fetched_at_beijing": "2026-12-09 23:19:01",
+ "fetched_at_utc": "2026-12-09T23:34:17+00:00",
+ "fetched_at_beijing": "2026-12-10 07:34:17",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -179,7 +179,7 @@
   {
    "code": "CSIH30533",
    "name": "中概互联50",
-   "pe": 12.989,
+   "pe": 12.988,
    "pb": 1.618,
    "pe_pct": 0.48,
    "pb_pct": 0.28,
