@@ -22,9 +22,9 @@
     "updated_at": 1797589923793,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9064,
-    "pe_over_history": 1,
-    "date": "12-18"
+    "pe_over_history": 1
    },
    {
     "id": 523631,
@@ -48,9 +48,9 @@
     "peg": 0.7531,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.994,
-    "pe_over_history": 0.9964,
-    "date": "12-18"
+    "pe_over_history": 0.9964
    },
    {
     "id": 523704,
@@ -73,9 +73,9 @@
     "updated_at": 1797643921771,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9984,
-    "pe_over_history": 0.9936,
-    "date": "12-18"
+    "pe_over_history": 0.9936
    },
    {
     "id": 523699,
@@ -98,9 +98,9 @@
     "updated_at": 1797643921263,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9968,
-    "pe_over_history": 0.99,
-    "date": "12-18"
+    "pe_over_history": 0.99
    },
    {
     "id": 523633,
@@ -124,9 +124,9 @@
     "peg": 8.5243,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9364,
-    "pe_over_history": 0.7932,
-    "date": "12-18"
+    "pe_over_history": 0.7932
    },
    {
     "id": 523703,
@@ -150,9 +150,9 @@
     "peg": 0.4818,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8036,
-    "pe_over_history": 0.9316,
-    "date": "12-18"
+    "pe_over_history": 0.9316
    },
    {
     "id": 523669,
@@ -175,9 +175,9 @@
     "updated_at": 1797589924419,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.971,
-    "pe_over_history": 0.971,
-    "date": "12-18"
+    "pe_over_history": 0.971
    },
    {
     "id": 523705,
@@ -200,9 +200,9 @@
     "updated_at": 1797643922010,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9001,
-    "pe_over_history": 0.9949,
-    "date": "12-18"
+    "pe_over_history": 0.9949
    },
    {
     "id": 523622,
@@ -226,9 +226,9 @@
     "peg": 0.5334,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8308,
-    "pe_over_history": 0.9232,
-    "date": "12-18"
+    "pe_over_history": 0.9232
    },
    {
     "id": 523668,
@@ -252,9 +252,9 @@
     "peg": 6.8899,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8788,
-    "pe_over_history": 0.7108,
-    "date": "12-18"
+    "pe_over_history": 0.7108
    },
    {
     "id": 523683,
@@ -278,9 +278,9 @@
     "peg": 0.4462,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8264,
-    "pe_over_history": 0.77,
-    "date": "12-18"
+    "pe_over_history": 0.77
    },
    {
     "id": 523632,
@@ -304,9 +304,9 @@
     "peg": 4.9748,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.934,
-    "pe_over_history": 0.7192,
-    "date": "12-18"
+    "pe_over_history": 0.7192
    },
    {
     "id": 523698,
@@ -330,9 +330,9 @@
     "peg": 0.4038,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8244,
-    "pe_over_history": 0.944,
-    "date": "12-18"
+    "pe_over_history": 0.944
    },
    {
     "id": 523662,
@@ -356,9 +356,9 @@
     "peg": 1.1654,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.89,
-    "pe_over_history": 0.8824,
-    "date": "12-18"
+    "pe_over_history": 0.8824
    },
    {
     "id": 523650,
@@ -382,9 +382,9 @@
     "peg": 1.1155,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.934,
-    "pe_over_history": 0.8256,
-    "date": "12-18"
+    "pe_over_history": 0.8256
    },
    {
     "id": 523635,
@@ -408,9 +408,9 @@
     "peg": 1.1016,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9472,
-    "pe_over_history": 0.8512,
-    "date": "12-18"
+    "pe_over_history": 0.8512
    },
    {
     "id": 523696,
@@ -434,9 +434,9 @@
     "peg": 0.985,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8264,
-    "pe_over_history": 0.656,
-    "date": "12-18"
+    "pe_over_history": 0.656
    },
    {
     "id": 523695,
@@ -460,9 +460,9 @@
     "peg": 1.5888,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.7608,
-    "pe_over_history": 0.3924,
-    "date": "12-18"
+    "pe_over_history": 0.3924
    },
    {
     "id": 523674,
@@ -486,9 +486,9 @@
     "peg": 0.994,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.7032,
-    "pe_over_history": 0.4052,
-    "date": "12-18"
+    "pe_over_history": 0.4052
    },
    {
     "id": 523687,
@@ -512,9 +512,9 @@
     "peg": 0.8765,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.7023,
-    "pe_over_history": 0.4091,
-    "date": "12-18"
+    "pe_over_history": 0.4091
    },
    {
     "id": 523700,
@@ -538,9 +538,9 @@
     "peg": 1.2614,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.6024,
-    "pe_over_history": 0.7156,
-    "date": "12-18"
+    "pe_over_history": 0.7156
    },
    {
     "id": 523646,
@@ -564,9 +564,9 @@
     "peg": 0.4893,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9924,
-    "pe_over_history": 0.6816,
-    "date": "12-18"
+    "pe_over_history": 0.6816
    },
    {
     "id": 523680,
@@ -590,9 +590,9 @@
     "peg": 0.9168,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.7868,
-    "pe_over_history": 0.3664,
-    "date": "12-18"
+    "pe_over_history": 0.3664
    },
    {
     "id": 523681,
@@ -616,9 +616,9 @@
     "peg": 0.4247,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.91,
-    "pe_over_history": 0.632,
-    "date": "12-18"
+    "pe_over_history": 0.632
    },
    {
     "id": 523634,
@@ -642,18 +642,18 @@
     "peg": 1.5392,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8644,
-    "pe_over_history": 0.676,
-    "date": "12-18"
+    "pe_over_history": 0.676
    },
    {
-    "id": 523690,
+    "id": 523706,
     "index_code": "SP500",
     "name": "标普500",
     "ttype": "1",
-    "pe": 22.1384,
-    "pb": 5.0616,
-    "pe_percentile": 0.212,
+    "pe": 22.1391,
+    "pb": 5.0619,
+    "pe_percentile": 0.2124,
     "pb_percentile": 0.8248,
     "roe": 0.2286,
     "yeild": 0.0112,
@@ -663,14 +663,14 @@
     "url": "https://danjuanfunds.com/funding/096001?channel=1800100001&source=guzhi__web_20171001",
     "bond_yeild": 0.05,
     "begin_at": 1472745600000,
-    "created_at": 1797643920132,
-    "updated_at": 1797643920132,
-    "peg": 1.4557,
+    "created_at": 1797816720106,
+    "updated_at": 1797816720106,
+    "peg": 1.4558,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.1752,
-    "pe_over_history": 0.788,
-    "date": "12-18"
+    "pe_over_history": 0.7876
    },
    {
     "id": 523628,
@@ -694,9 +694,9 @@
     "peg": 10.1127,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8816,
-    "pe_over_history": 0.69,
-    "date": "12-18"
+    "pe_over_history": 0.69
    },
    {
     "id": 523666,
@@ -720,9 +720,9 @@
     "peg": 0.2581,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4609,
-    "pe_over_history": 0.9402,
-    "date": "12-18"
+    "pe_over_history": 0.9402
    },
    {
     "id": 523676,
@@ -746,9 +746,9 @@
     "peg": 0.5329,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.9684,
-    "pe_over_history": 0.6808,
-    "date": "12-18"
+    "pe_over_history": 0.6808
    },
    {
     "id": 523686,
@@ -772,9 +772,9 @@
     "peg": 0.3107,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4496,
-    "pe_over_history": 0.9496,
-    "date": "12-18"
+    "pe_over_history": 0.9496
    },
    {
     "id": 523692,
@@ -798,9 +798,9 @@
     "peg": 1.2443,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4532,
-    "pe_over_history": 0.8716,
-    "date": "12-18"
+    "pe_over_history": 0.8716
    },
    {
     "id": 523644,
@@ -824,9 +824,9 @@
     "peg": 3.7224,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8628,
-    "pe_over_history": 0.5048,
-    "date": "12-18"
+    "pe_over_history": 0.5048
    },
    {
     "id": 523685,
@@ -850,9 +850,9 @@
     "peg": 0.4197,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4496,
-    "pe_over_history": 0.8875,
-    "date": "12-18"
+    "pe_over_history": 0.8875
    },
    {
     "id": 523659,
@@ -876,9 +876,9 @@
     "peg": 1.0382,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8684,
-    "pe_over_history": 0.624,
-    "date": "12-18"
+    "pe_over_history": 0.624
    },
    {
     "id": 523688,
@@ -902,9 +902,9 @@
     "peg": 0.4827,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.2216,
-    "pe_over_history": 0.7968,
-    "date": "12-18"
+    "pe_over_history": 0.7968
    },
    {
     "id": 523623,
@@ -928,9 +928,9 @@
     "peg": 0.7872,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.8944,
-    "pe_over_history": 0.6732,
-    "date": "12-18"
+    "pe_over_history": 0.6732
    },
    {
     "id": 523678,
@@ -954,9 +954,9 @@
     "peg": 0.4947,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.1668,
-    "pe_over_history": 0.8744,
-    "date": "12-18"
+    "pe_over_history": 0.8744
    },
    {
     "id": 523689,
@@ -980,9 +980,9 @@
     "peg": 0.1371,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.0947,
-    "pe_over_history": 0.7172,
-    "date": "12-18"
+    "pe_over_history": 0.7172
    },
    {
     "id": 523677,
@@ -1006,9 +1006,9 @@
     "peg": 0.8511,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.6708,
-    "pe_over_history": 0.8856,
-    "date": "12-18"
+    "pe_over_history": 0.8856
    },
    {
     "id": 523616,
@@ -1032,9 +1032,9 @@
     "peg": 1.6186,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.3624,
-    "pe_over_history": 0.3512,
-    "date": "12-18"
+    "pe_over_history": 0.3512
    },
    {
     "id": 523626,
@@ -1058,9 +1058,9 @@
     "peg": 2.1176,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.432,
-    "pe_over_history": 0.0328,
-    "date": "12-18"
+    "pe_over_history": 0.0328
    },
    {
     "id": 523684,
@@ -1084,9 +1084,9 @@
     "peg": 1.3997,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4909,
-    "pe_over_history": 0.4311,
-    "date": "12-18"
+    "pe_over_history": 0.4311
    },
    {
     "id": 523642,
@@ -1110,9 +1110,9 @@
     "peg": 3.1568,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.3928,
-    "pe_over_history": 0.2112,
-    "date": "12-18"
+    "pe_over_history": 0.2112
    },
    {
     "id": 523625,
@@ -1136,9 +1136,9 @@
     "peg": 1.685,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4272,
-    "pe_over_history": 0.1568,
-    "date": "12-18"
+    "pe_over_history": 0.1568
    },
    {
     "id": 523665,
@@ -1162,9 +1162,9 @@
     "peg": 1.4915,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.338,
-    "pe_over_history": 0.0248,
-    "date": "12-18"
+    "pe_over_history": 0.0248
    },
    {
     "id": 523661,
@@ -1188,9 +1188,9 @@
     "peg": 2.9728,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4572,
-    "pe_over_history": 0.0996,
-    "date": "12-18"
+    "pe_over_history": 0.0996
    },
    {
     "id": 523621,
@@ -1214,9 +1214,9 @@
     "peg": 1.1483,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.446,
-    "pe_over_history": 0.5392,
-    "date": "12-18"
+    "pe_over_history": 0.5392
    },
    {
     "id": 523645,
@@ -1240,9 +1240,9 @@
     "peg": 1.8969,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.47,
-    "pe_over_history": 0.1456,
-    "date": "12-18"
+    "pe_over_history": 0.1456
    },
    {
     "id": 523694,
@@ -1266,9 +1266,9 @@
     "peg": 1.3669,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.694,
-    "pe_over_history": 0.646,
-    "date": "12-18"
+    "pe_over_history": 0.646
    },
    {
     "id": 523637,
@@ -1292,9 +1292,9 @@
     "peg": 1.7713,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.5984,
-    "pe_over_history": 0.224,
-    "date": "12-18"
+    "pe_over_history": 0.224
    },
    {
     "id": 523638,
@@ -1318,9 +1318,9 @@
     "peg": 1.55,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.6032,
-    "pe_over_history": 0.1032,
-    "date": "12-18"
+    "pe_over_history": 0.1032
    },
    {
     "id": 523657,
@@ -1344,9 +1344,9 @@
     "peg": 3.5206,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.0732,
-    "pe_over_history": 0.008,
-    "date": "12-18"
+    "pe_over_history": 0.008
    },
    {
     "id": 523618,
@@ -1370,9 +1370,9 @@
     "peg": 1.4838,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.2824,
-    "pe_over_history": 0.1136,
-    "date": "12-18"
+    "pe_over_history": 0.1136
    },
    {
     "id": 523682,
@@ -1396,9 +1396,9 @@
     "peg": 1.3199,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.5512,
-    "pe_over_history": 0.1732,
-    "date": "12-18"
+    "pe_over_history": 0.1732
    },
    {
     "id": 523654,
@@ -1422,9 +1422,9 @@
     "peg": 0.6387,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.5356,
-    "pe_over_history": 0.5544,
-    "date": "12-18"
+    "pe_over_history": 0.5544
    },
    {
     "id": 523639,
@@ -1448,9 +1448,9 @@
     "peg": 0.8904,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.118,
-    "pe_over_history": 0.1784,
-    "date": "12-18"
+    "pe_over_history": 0.1784
    },
    {
     "id": 523640,
@@ -1474,9 +1474,9 @@
     "peg": 0.7622,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.4164,
-    "pe_over_history": 0.6524,
-    "date": "12-18"
+    "pe_over_history": 0.6524
    },
    {
     "id": 523617,
@@ -1500,9 +1500,9 @@
     "peg": 1.8252,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.6152,
-    "pe_over_history": 0.6028,
-    "date": "12-18"
+    "pe_over_history": 0.6028
    },
    {
     "id": 523701,
@@ -1525,34 +1525,9 @@
     "updated_at": 1797643921455,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.6324,
-    "pe_over_history": 0.3416,
-    "date": "12-18"
-   },
-   {
-    "id": 523671,
-    "index_code": "GDAXI",
-    "name": "德国DAX",
-    "ttype": "1",
-    "pe": 17.2577,
-    "pb": 1.6872,
-    "pe_percentile": 0.4776,
-    "pb_percentile": 0.4812,
-    "roe": 0.0978,
-    "yeild": 0.0011,
-    "ts": 1797523200000,
-    "eva_type": "high",
-    "eva_type_int": 2,
-    "url": "https://danjuanfunds.com/funding/000614?channel=1800100001&source=guzhi__web_20171001",
-    "bond_yeild": 0.05,
-    "begin_at": 1472659200000,
-    "created_at": 1797589924572,
-    "updated_at": 1797589924572,
-    "pb_flag": false,
-    "source": "5",
-    "pb_over_history": 0.5188,
-    "pe_over_history": 0.5224,
-    "date": "12-18"
+    "pe_over_history": 0.3416
    },
    {
     "id": 523629,
@@ -1576,9 +1551,34 @@
     "peg": 0.7186,
     "pb_flag": true,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.0156,
-    "pe_over_history": 0.1468,
-    "date": "12-18"
+    "pe_over_history": 0.1468
+   },
+   {
+    "id": 523707,
+    "index_code": "GDAXI",
+    "name": "德国DAX",
+    "ttype": "1",
+    "pe": 18.304,
+    "pb": 2.0381,
+    "pe_percentile": 0.5956,
+    "pb_percentile": 0.9248,
+    "roe": 0.1113,
+    "yeild": 0.0262,
+    "ts": 1797523200000,
+    "eva_type": "high",
+    "eva_type_int": 2,
+    "url": "https://danjuanfunds.com/funding/000614?channel=1800100001&source=guzhi__web_20171001",
+    "bond_yeild": 0.05,
+    "begin_at": 1472659200000,
+    "created_at": 1797816720930,
+    "updated_at": 1797816720930,
+    "pb_flag": false,
+    "source": "5",
+    "date": "12-18",
+    "pb_over_history": 0.0752,
+    "pe_over_history": 0.4044
    },
    {
     "id": 523697,
@@ -1602,9 +1602,9 @@
     "peg": 0.7231,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.5276,
-    "pe_over_history": 0.508,
-    "date": "12-18"
+    "pe_over_history": 0.508
    },
    {
     "id": 523670,
@@ -1627,9 +1627,9 @@
     "updated_at": 1797589924502,
     "pb_flag": false,
     "source": "5",
+    "date": "12-18",
     "pb_over_history": 0.1608,
-    "pe_over_history": 0.1604,
-    "date": "12-18"
+    "pe_over_history": 0.1604
    }
   ],
   "current_page": 1,

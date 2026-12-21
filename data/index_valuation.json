@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-19T02:26:30+00:00",
- "fetched_at_beijing": "2026-12-19 10:26:30",
+ "fetched_at_utc": "2026-12-21T02:26:44+00:00",
+ "fetched_at_beijing": "2026-12-21 10:26:44",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -203,12 +203,12 @@
   {
    "code": "GDAXI",
    "name": "德国DAX",
-   "pe": 17.258,
-   "pb": 1.687,
-   "pe_pct": 47.76,
-   "pb_pct": 48.12,
-   "roe": 9.78,
-   "dividend_yield": 0.11,
+   "pe": 18.304,
+   "pb": 2.038,
+   "pe_pct": 59.56,
+   "pb_pct": 92.48,
+   "roe": 11.13,
+   "dividend_yield": 2.62,
    "eva_type": "high",
    "date": "12-18"
   },
@@ -503,9 +503,9 @@
   {
    "code": "SP500",
    "name": "标普500",
-   "pe": 22.138,
+   "pe": 22.139,
    "pb": 5.062,
-   "pe_pct": 21.2,
+   "pe_pct": 21.24,
    "pb_pct": 82.48,
    "roe": 22.86,
    "dividend_yield": 1.12,
