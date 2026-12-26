@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-25T15:51:52+00:00",
- "fetched_at_beijing": "2026-12-25 23:51:52",
+ "fetched_at_utc": "2026-12-26T03:14:19+00:00",
+ "fetched_at_beijing": "2026-12-26 11:14:19",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -150,7 +150,7 @@
    "roe": 11.13,
    "dividend_yield": 1.37,
    "eva_type": "low",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "CSIH30094",
@@ -217,12 +217,12 @@
    "name": "国企指数",
    "pe": 9.475,
    "pb": 0.902,
-   "pe_pct": 66.08,
+   "pe_pct": 66.04,
    "pb_pct": 31.0,
    "roe": 9.52,
    "dividend_yield": 3.29,
    "eva_type": "high",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "HKHSI",
@@ -234,7 +234,7 @@
    "roe": 10.08,
    "dividend_yield": 3.65,
    "eva_type": "high",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "HKHSSCNE",
@@ -246,7 +246,7 @@
    "roe": 11.96,
    "dividend_yield": 1.28,
    "eva_type": "low",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "HKHSTECH",
@@ -270,19 +270,19 @@
    "roe": 10.04,
    "dividend_yield": 3.48,
    "eva_type": "mid",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "NDX",
    "name": "纳指100",
    "pe": 28.652,
    "pb": 8.357,
-   "pe_pct": 38.36,
-   "pb_pct": 61.76,
+   "pe_pct": 38.32,
+   "pb_pct": 61.72,
    "roe": 29.17,
    "dividend_yield": 0.51,
    "eva_type": "high",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "SH000010",
@@ -323,13 +323,13 @@
   {
    "code": "SH000170",
    "name": "50AH优选",
-   "pe": 3.598,
-   "pb": 0.381,
-   "pe_pct": 0.04,
-   "pb_pct": 0.04,
-   "roe": 10.58,
-   "dividend_yield": 4.41,
-   "eva_type": "low",
+   "pe": 9.67,
+   "pb": 1.161,
+   "pe_pct": 50.48,
+   "pb_pct": 61.72,
+   "roe": 12.01,
+   "dividend_yield": 3.19,
+   "eva_type": "high",
    "date": "12-25"
   },
   {
@@ -506,11 +506,11 @@
    "pe": 22.552,
    "pb": 5.171,
    "pe_pct": 23.44,
-   "pb_pct": 85.36,
+   "pb_pct": 85.32,
    "roe": 22.93,
    "dividend_yield": 1.1,
    "eva_type": "mid",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "SPACEVCP",
@@ -541,12 +541,12 @@
    "name": "香港中小",
    "pe": 16.039,
    "pb": 1.194,
-   "pe_pct": 68.68,
+   "pe_pct": 68.64,
    "pb_pct": 38.84,
    "roe": 7.44,
    "dividend_yield": 2.96,
    "eva_type": "high",
-   "date": "12-24"
+   "date": "12-25"
   },
   {
    "code": "SZ399001",
