@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-28T19:16:43+00:00",
- "fetched_at_beijing": "2026-12-29 03:16:43",
+ "fetched_at_utc": "2026-12-29T04:47:54+00:00",
+ "fetched_at_beijing": "2026-12-29 12:47:54",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -143,14 +143,14 @@
   {
    "code": "CSIH11136",
    "name": "中国互联",
-   "pe": 15.464,
-   "pb": 1.722,
-   "pe_pct": 1.88,
-   "pb_pct": 1.0,
+   "pe": 15.034,
+   "pb": 1.674,
+   "pe_pct": 1.4,
+   "pb_pct": 0.56,
    "roe": 11.13,
-   "dividend_yield": 1.37,
+   "dividend_yield": 1.41,
    "eva_type": "low",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "CSIH30094",
@@ -179,10 +179,10 @@
   {
    "code": "CSIH30533",
    "name": "中概互联50",
-   "pe": 13.317,
-   "pb": 1.624,
+   "pe": 13.289,
+   "pb": 1.62,
    "pe_pct": 0.84,
-   "pb_pct": 0.56,
+   "pb_pct": 0.48,
    "roe": 12.19,
    "dividend_yield": 1.35,
    "eva_type": "low",
@@ -215,43 +215,43 @@
   {
    "code": "HKHSCEI",
    "name": "国企指数",
-   "pe": 9.475,
-   "pb": 0.902,
-   "pe_pct": 66.04,
-   "pb_pct": 31.0,
+   "pe": 9.348,
+   "pb": 0.89,
+   "pe_pct": 63.72,
+   "pb_pct": 27.6,
    "roe": 9.52,
-   "dividend_yield": 3.29,
-   "eva_type": "high",
-   "date": "12-25"
+   "dividend_yield": 3.34,
+   "eva_type": "mid",
+   "date": "12-28"
   },
   {
    "code": "HKHSI",
    "name": "恒生指数",
-   "pe": 10.267,
-   "pb": 1.035,
-   "pe_pct": 44.84,
-   "pb_pct": 37.2,
+   "pe": 10.158,
+   "pb": 1.024,
+   "pe_pct": 41.2,
+   "pb_pct": 35.04,
    "roe": 10.08,
-   "dividend_yield": 3.65,
+   "dividend_yield": 3.69,
    "eva_type": "high",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "HKHSSCNE",
    "name": "新经济",
-   "pe": 17.746,
-   "pb": 2.122,
-   "pe_pct": 2.7,
-   "pb_pct": 12.77,
+   "pe": 17.166,
+   "pb": 2.053,
+   "pe_pct": 0.41,
+   "pb_pct": 9.05,
    "roe": 11.96,
-   "dividend_yield": 1.28,
+   "dividend_yield": 1.32,
    "eva_type": "low",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "HKHSTECH",
    "name": "恒生科技",
-   "pe": 16.783,
+   "pe": 16.782,
    "pb": 1.949,
    "pe_pct": 2.24,
    "pb_pct": 2.18,
@@ -263,26 +263,26 @@
   {
    "code": "HSFML25",
    "name": "香港大盘",
-   "pe": 8.982,
-   "pb": 0.901,
-   "pe_pct": 44.44,
-   "pb_pct": 22.8,
+   "pe": 8.879,
+   "pb": 0.891,
+   "pe_pct": 41.52,
+   "pb_pct": 21.6,
    "roe": 10.04,
-   "dividend_yield": 3.48,
+   "dividend_yield": 3.53,
    "eva_type": "mid",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "NDX",
    "name": "纳指100",
-   "pe": 28.652,
-   "pb": 8.357,
-   "pe_pct": 38.32,
-   "pb_pct": 61.72,
+   "pe": 28.531,
+   "pb": 8.321,
+   "pe_pct": 37.76,
+   "pb_pct": 61.28,
    "roe": 29.17,
    "dividend_yield": 0.51,
    "eva_type": "high",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "SH000010",
@@ -443,7 +443,7 @@
   {
    "code": "SH000932",
    "name": "主要消费",
-   "pe": 28.765,
+   "pe": 28.764,
    "pb": 3.993,
    "pe_pct": 48.96,
    "pb_pct": 13.32,
@@ -503,14 +503,14 @@
   {
    "code": "SP500",
    "name": "标普500",
-   "pe": 22.552,
-   "pb": 5.171,
-   "pe_pct": 23.44,
-   "pb_pct": 85.32,
+   "pe": 22.498,
+   "pb": 5.158,
+   "pe_pct": 23.0,
+   "pb_pct": 84.8,
    "roe": 22.93,
-   "dividend_yield": 1.1,
+   "dividend_yield": 1.09,
    "eva_type": "mid",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "SPACEVCP",
@@ -539,14 +539,14 @@
   {
    "code": "SPHCMSHP",
    "name": "香港中小",
-   "pe": 16.039,
-   "pb": 1.194,
-   "pe_pct": 68.64,
-   "pb_pct": 38.84,
+   "pe": 15.644,
+   "pb": 1.164,
+   "pe_pct": 63.6,
+   "pb_pct": 36.0,
    "roe": 7.44,
-   "dividend_yield": 2.96,
+   "dividend_yield": 3.04,
    "eva_type": "high",
-   "date": "12-25"
+   "date": "12-28"
   },
   {
    "code": "SZ399001",
@@ -623,9 +623,9 @@
   {
    "code": "SZ399396",
    "name": "国证食品",
-   "pe": 23.93,
+   "pe": 23.929,
    "pb": 3.963,
-   "pe_pct": 27.88,
+   "pe_pct": 27.84,
    "pb_pct": 6.6,
    "roe": 16.56,
    "dividend_yield": 3.45,
