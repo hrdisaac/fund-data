@@ -1,8 +1,8 @@
 {
  "source": "蛋卷基金 index_eva (data from Wind) — personal use",
  "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
- "fetched_at_utc": "2026-12-31T16:35:23+00:00",
- "fetched_at_beijing": "2027-01-01 00:35:23",
+ "fetched_at_utc": "2027-01-01T03:54:27+00:00",
+ "fetched_at_beijing": "2027-01-01 11:54:27",
  "percent_fields_are": "percent (0–100)",
  "count": 63,
  "fields_seen": [
@@ -143,14 +143,14 @@
   {
    "code": "CSIH11136",
    "name": "中国互联",
-   "pe": 14.941,
-   "pb": 1.663,
-   "pe_pct": 1.12,
-   "pb_pct": 0.48,
+   "pe": 14.892,
+   "pb": 1.658,
+   "pe_pct": 0.96,
+   "pb_pct": 0.32,
    "roe": 11.13,
    "dividend_yield": 1.42,
    "eva_type": "low",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "CSIH30094",
@@ -179,10 +179,10 @@
   {
    "code": "CSIH30533",
    "name": "中概互联50",
-   "pe": 13.209,
-   "pb": 1.611,
-   "pe_pct": 0.84,
-   "pb_pct": 0.36,
+   "pe": 13.22,
+   "pb": 1.612,
+   "pe_pct": 0.88,
+   "pb_pct": 0.4,
    "roe": 12.19,
    "dividend_yield": 1.36,
    "eva_type": "low",
@@ -215,38 +215,38 @@
   {
    "code": "HKHSCEI",
    "name": "国企指数",
-   "pe": 9.587,
-   "pb": 0.913,
-   "pe_pct": 68.0,
-   "pb_pct": 34.28,
+   "pe": 9.622,
+   "pb": 0.916,
+   "pe_pct": 68.76,
+   "pb_pct": 35.0,
    "roe": 9.52,
-   "dividend_yield": 3.3,
+   "dividend_yield": 3.29,
    "eva_type": "high",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "HKHSI",
    "name": "恒生指数",
-   "pe": 10.367,
-   "pb": 1.045,
-   "pe_pct": 47.12,
-   "pb_pct": 39.0,
+   "pe": 10.402,
+   "pb": 1.049,
+   "pe_pct": 47.84,
+   "pb_pct": 39.48,
    "roe": 10.08,
    "dividend_yield": 3.64,
    "eva_type": "high",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "HKHSSCNE",
    "name": "新经济",
-   "pe": 17.413,
-   "pb": 2.083,
-   "pe_pct": 1.37,
-   "pb_pct": 11.02,
+   "pe": 17.43,
+   "pb": 2.085,
+   "pe_pct": 1.47,
+   "pb_pct": 11.12,
    "roe": 11.96,
    "dividend_yield": 1.32,
    "eva_type": "low",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "HKHSTECH",
@@ -263,26 +263,26 @@
   {
    "code": "HSFML25",
    "name": "香港大盘",
-   "pe": 9.124,
-   "pb": 0.916,
-   "pe_pct": 47.52,
-   "pb_pct": 25.04,
+   "pe": 9.16,
+   "pb": 0.919,
+   "pe_pct": 48.48,
+   "pb_pct": 25.56,
    "roe": 10.04,
-   "dividend_yield": 3.48,
+   "dividend_yield": 3.47,
    "eva_type": "mid",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "NDX",
    "name": "纳指100",
-   "pe": 28.075,
-   "pb": 8.188,
-   "pe_pct": 34.84,
-   "pb_pct": 58.6,
+   "pe": 27.799,
+   "pb": 8.108,
+   "pe_pct": 31.2,
+   "pb_pct": 57.8,
    "roe": 29.17,
-   "dividend_yield": 0.52,
+   "dividend_yield": 0.53,
    "eva_type": "high",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "SH000010",
@@ -503,14 +503,14 @@
   {
    "code": "SP500",
    "name": "标普500",
-   "pe": 22.216,
-   "pb": 5.094,
-   "pe_pct": 21.6,
-   "pb_pct": 83.0,
+   "pe": 22.027,
+   "pb": 5.05,
+   "pe_pct": 20.6,
+   "pb_pct": 81.6,
    "roe": 22.93,
-   "dividend_yield": 1.11,
+   "dividend_yield": 1.13,
    "eva_type": "mid",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "SPACEVCP",
@@ -539,14 +539,14 @@
   {
    "code": "SPHCMSHP",
    "name": "香港中小",
-   "pe": 15.912,
-   "pb": 1.184,
-   "pe_pct": 67.12,
-   "pb_pct": 38.04,
+   "pe": 16.179,
+   "pb": 1.204,
+   "pe_pct": 70.04,
+   "pb_pct": 40.08,
    "roe": 7.44,
-   "dividend_yield": 2.99,
+   "dividend_yield": 2.94,
    "eva_type": "high",
-   "date": "12-30"
+   "date": "12-31"
   },
   {
    "code": "SZ399001",
@@ -575,12 +575,12 @@
   {
    "code": "SZ399317",
    "name": "国证A指",
-   "pe": 18.906,
-   "pb": 1.552,
-   "pe_pct": 63.36,
-   "pb_pct": 20.24,
-   "roe": 8.21,
-   "dividend_yield": 2.15,
+   "pe": 18.939,
+   "pb": 1.559,
+   "pe_pct": 63.96,
+   "pb_pct": 21.6,
+   "roe": 8.23,
+   "dividend_yield": 2.14,
    "eva_type": "mid",
    "date": "12-31"
   },
